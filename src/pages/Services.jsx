@@ -27,7 +27,7 @@ export default function Services() {
     <div className="bg-[var(--ag-bg)] text-[var(--ag-ink)] pt-28 pb-24 min-h-screen transition-colors duration-500">
       <div className="max-w-7xl mx-auto px-6 md:px-10">
         {/* Hero */}
-        <header className="pb-16 border-b border-[var(--ag-border)] flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+        <header className="pb-14 border-b border-[var(--ag-border)] flex flex-col lg:flex-row lg:items-end justify-between gap-8">
           <div>
             <p className="text-[11px] uppercase tracking-[0.24em] text-[var(--ag-accent)] font-medium mb-4">
               {t('hero_services_subtitle')}
@@ -51,7 +51,27 @@ export default function Services() {
           </div>
         </header>
 
-        {/* Services Editorial Grid */}
+        {/* Architectural Gallery Stage */}
+        <div className="pt-10 pb-4">
+          <div className="atelier-artwork-frame aspect-[16/9] md:aspect-[21/8] bg-[var(--ag-bg-elevated)] overflow-hidden relative group">
+            <img
+              src="/uploads/car-15-mercedes-s580.jpg"
+              alt="AutoRaten Atelier"
+              className="atelier-artwork-img w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
+            <div className="absolute bottom-5 left-6 right-6 flex items-end justify-between text-[#F7F5F0]">
+              <span className="text-[10px] uppercase tracking-[0.24em] text-[#C8B28E]">
+                AutoRaten · Atelier Standards
+              </span>
+              <span className="hidden sm:inline text-[10px] uppercase tracking-[0.2em] text-[#F7F5F0]/80">
+                {t('services_subtitle')}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Services Editorial 3x2 Grid */}
         <section className="py-20 border-b border-[var(--ag-border)]">
           <div className="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-4">
             <h2 className="font-editorial text-4xl sm:text-5xl text-[var(--ag-ink)]">{t('services_title')}</h2>
@@ -63,7 +83,7 @@ export default function Services() {
               <div
                 key={srv.num}
                 onMouseEnter={playHover}
-                className="p-8 sm:p-10 bg-[var(--ag-surface)]/80 hover:bg-[var(--ag-surface)] transition-colors border-r border-b border-[var(--ag-border)] flex flex-col justify-between min-h-[240px]"
+                className="p-8 sm:p-10 bg-[var(--ag-surface)]/80 hover:bg-[var(--ag-surface)] transition-colors border-r border-b border-[var(--ag-border)] flex flex-col justify-between min-h-[250px]"
               >
                 <span className="text-[11px] uppercase tracking-[0.22em] text-[var(--ag-accent)] font-medium">
                   {srv.num}
@@ -74,6 +94,31 @@ export default function Services() {
                 </div>
               </div>
             ))}
+
+            {/* 6th Cell: Obsidian Concierge Invitation (completes the 3x2 grid) */}
+            <Link
+              to="/"
+              onClick={() => playNavigate()}
+              onMouseEnter={playHover}
+              data-cursor={t('cursor_inspect')}
+              className="p-8 sm:p-10 bg-[#111110] text-[#F7F5F0] border-r border-b border-[var(--ag-border)] flex flex-col justify-between min-h-[250px] group"
+            >
+              <span className="text-[11px] uppercase tracking-[0.22em] text-[#C8B28E] font-medium">
+                {t('srv6_label')}
+              </span>
+              <div className="mt-8 space-y-4">
+                <h3 className="font-editorial text-2xl sm:text-3xl text-[#F7F5F0] group-hover:text-[#C8B28E] transition-colors">
+                  {t('srv6_title')}
+                </h3>
+                <p className="text-sm text-[#D6D1C7]/85 leading-relaxed">{t('srv6_desc')}</p>
+                <span className="inline-flex items-center gap-2 pt-2 text-[11px] uppercase tracking-[0.2em] text-[#C8B28E]">
+                  <span>{t('srv6_cta')}</span>
+                  <span className="material-symbols-outlined text-[15px] transition-transform duration-300 group-hover:translate-x-1">
+                    arrow_forward
+                  </span>
+                </span>
+              </div>
+            </Link>
           </div>
         </section>
 

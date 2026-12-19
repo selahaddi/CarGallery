@@ -267,7 +267,11 @@ export const translations = {
     atelier_day: "Gündüz",
     atelier_night: "Gece",
     sound_on: "Ses Açık",
-    sound_off: "Ses Kapalı"
+    sound_off: "Ses Kapalı",
+    srv6_label: "06 · Özel Danışmanlık",
+    srv6_title: "Birebir Atölye Randevusu",
+    srv6_desc: "Koleksiyonumuzdaki araçları yerinde incelemek veya özel finansman planı oluşturmak için vitrine geçin.",
+    srv6_cta: "Koleksiyonu İncele"
   },
   en: {
     // General / Navbar
@@ -537,7 +541,11 @@ export const translations = {
     atelier_day: "Day",
     atelier_night: "Night",
     sound_on: "Sound On",
-    sound_off: "Muted"
+    sound_off: "Muted",
+    srv6_label: "06 · Private Advisory",
+    srv6_title: "Bespoke Atelier Viewing",
+    srv6_desc: "Step into our curated collection to inspect vehicles in detail and tailor your monthly financing plan.",
+    srv6_cta: "Explore Collection"
   },
   de: {
     // General / Navbar
@@ -807,6 +815,10 @@ export const translations = {
     atelier_day: "Tag",
     atelier_night: "Nacht",
     sound_on: "Ton An",
-    sound_off: "Ton Aus"
+    sound_off: "Ton Aus",
+    srv6_label: "06 · Persönliche Beratung",
+    srv6_title: "Privater Atelier-Termin",
+    srv6_desc: "Entdecken Sie unsere kuratierte Fahrzeugkollektion und gestalten Sie Ihren individuellen Finanzierungsplan.",
+    srv6_cta: "Kollektion entdecken"
   }
 };
