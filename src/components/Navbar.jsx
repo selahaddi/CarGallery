@@ -1,6 +1,8 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useEffect, useState, useRef } from 'react';
+import { Sun, Moon, Volume2, VolumeX } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
+import { useAtelier } from '../AtelierContext';
 
 export default function Navbar() {
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
@@ -8,6 +10,7 @@ export default function Navbar() {
   const [isOverDarkHero, setIsOverDarkHero] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { language, setLanguage, t } = useLanguage();
+  const { isNight, soundEnabled, toggleAtelierMode, toggleSound, playSwitch } = useAtelier();
   const location = useLocation();
   const langDropdownRef = useRef(null);
 
@@ -22,7 +25,6 @@ export default function Navbar() {
           const rect = heroEl.getBoundingClientRect();
           const maxScroll = Math.max(1, rect.height - window.innerHeight);
           const progress = Math.min(1, Math.max(0, -rect.top / maxScroll));
-          // Switch cleanly to light navbar as the video begins its Warm Gallery fade
           setIsOverDarkHero(progress < 0.8);
           return;
         }
@@ -62,34 +64,35 @@ export default function Navbar() {
   }, [location.pathname]);
 
   const isActive = (path) => location.pathname === path;
+  const useLightText = isOverDarkHero || isNight;
 
   const navSurfaceClass = isOverDarkHero
-    ? 'bg-gradient-to-b from-[#0B0B0A]/80 via-[#0B0B0A]/45 to-transparent border-b border-white/10'
-    : scrolled
-    ? 'bg-[#F7F5F0]/96 backdrop-blur-md border-b border-[#E5E1D8] shadow-[0_1px_12px_rgba(17,17,16,0.04)]'
-    : 'bg-[#F7F5F0]/95 backdrop-blur-sm border-b border-[#E5E1D8]/70';
+    ? 'bg-gradient-to-b from-[#0B0B0A]/85 via-[#0B0B0A]/45 to-transparent border-b border-white/10'
+    : 'bg-[var(--ag-nav-bg)] backdrop-blur-md border-b border-[var(--ag-border)]' +
+      (scrolled ? ' shadow-[0_1px_14px_rgba(0,0,0,0.06)]' : '');
 
-  const brandTextClass = isOverDarkHero ? 'text-[#F7F5F0]' : 'text-[#111110]';
-  const activeLinkClass = isOverDarkHero
+  const brandTextClass = useLightText ? 'text-[#F7F5F0]' : 'text-[var(--ag-ink)]';
+  const activeLinkClass = useLightText
     ? 'text-[#F7F5F0] border-[#F7F5F0] font-medium'
-    : 'text-[#111110] border-[#111110] font-medium';
-  const inactiveLinkClass = isOverDarkHero
-    ? 'text-[#F7F5F0]/80 border-transparent hover:text-[#F7F5F0]'
-    : 'text-[#524F48] border-transparent hover:text-[#111110]';
-  const langBtnClass = isOverDarkHero
-    ? 'text-[#F7F5F0] hover:text-white'
-    : 'text-[#111110] hover:text-[#8F754F]';
+    : 'text-[var(--ag-ink)] border-[var(--ag-ink)] font-medium';
+  const inactiveLinkClass = useLightText
+    ? 'text-[#F7F5F0]/75 border-transparent hover:text-[#F7F5F0]'
+    : 'text-[var(--ag-muted)] border-transparent hover:text-[var(--ag-ink)]';
+  const controlBtnClass = useLightText
+    ? 'text-[#F7F5F0]/85 border-white/20 hover:border-white/50 hover:text-white'
+    : 'text-[var(--ag-ink)] border-[var(--ag-border-strong)] hover:border-[var(--ag-ink)]';
 
   return (
     <nav
       className={`fixed top-0 inset-x-0 transition-all duration-300 ${navSurfaceClass}`}
       style={{ zIndex: 9999 }}
     >
-      <div className="max-w-7xl mx-auto px-6 md:px-10 h-20 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-6 md:px-10 h-20 flex items-center justify-between gap-4">
         {/* Wordmark */}
         <Link
           to="/"
-          className={`text-sm md:text-[15px] font-medium tracking-[0.28em] uppercase hover:opacity-80 transition-colors ${brandTextClass}`}
+          onClick={() => playSwitch(true)}
+          className={`text-sm md:text-[15px] font-medium tracking-[0.28em] uppercase hover:opacity-80 transition-colors shrink-0 ${brandTextClass}`}
         >
           AutoRaten
         </Link>
@@ -98,6 +101,7 @@ export default function Navbar() {
         <div className="hidden md:flex items-center gap-10">
           <Link
             to="/"
+            onClick={() => playSwitch(true)}
             className={`text-[11px] uppercase tracking-[0.18em] py-1 transition-colors border-b ${
               isActive('/') ? activeLinkClass : inactiveLinkClass
             }`}
@@ -106,6 +110,7 @@ export default function Navbar() {
           </Link>
           <Link
             to="/services"
+            onClick={() => playSwitch(true)}
             className={`text-[11px] uppercase tracking-[0.18em] py-1 transition-colors border-b ${
               isActive('/services') ? activeLinkClass : inactiveLinkClass
             }`}
@@ -114,13 +119,45 @@ export default function Navbar() {
           </Link>
         </div>
 
-        {/* Right Controls */}
-        <div className="flex items-center gap-5">
+        {/* Right Controls: Gallery Lighting (Day/Night) + Acoustic Toggle + Language */}
+        <div className="flex items-center gap-2.5 sm:gap-3.5">
+          {/* Day / Night Spotlight Switch */}
+          <button
+            type="button"
+            onClick={toggleAtelierMode}
+            title={isNight ? t('atelier_day') : t('atelier_night')}
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 border text-[10px] uppercase tracking-[0.18em] transition-colors ${controlBtnClass}`}
+          >
+            {isNight ? <Sun className="w-3.5 h-3.5 text-[#C8B28E]" /> : <Moon className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline">{isNight ? t('atelier_night') : t('atelier_day')}</span>
+          </button>
+
+          {/* Tactile Sound Switch */}
+          <button
+            type="button"
+            onClick={toggleSound}
+            title={soundEnabled ? t('sound_on') : t('sound_off')}
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 border text-[10px] uppercase tracking-[0.18em] transition-colors ${controlBtnClass}`}
+          >
+            {soundEnabled ? (
+              <Volume2 className="w-3.5 h-3.5 text-[#C8B28E]" />
+            ) : (
+              <VolumeX className="w-3.5 h-3.5 opacity-70" />
+            )}
+            <span className="hidden lg:inline">{soundEnabled ? t('sound_on') : t('sound_off')}</span>
+          </button>
+
+          {/* Language Switcher */}
           <div className="relative" ref={langDropdownRef}>
             <button
               type="button"
-              onClick={() => setLangDropdownOpen(!langDropdownOpen)}
-              className={`flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] transition-colors py-1.5 ${langBtnClass}`}
+              onClick={() => {
+                playSwitch(!langDropdownOpen);
+                setLangDropdownOpen(!langDropdownOpen);
+              }}
+              className={`flex items-center gap-1 text-[11px] uppercase tracking-[0.16em] transition-colors py-1.5 px-1 ${
+                useLightText ? 'text-[#F7F5F0]' : 'text-[var(--ag-ink)]'
+              }`}
               aria-label="Language"
             >
               <span>{language}</span>
@@ -128,7 +165,7 @@ export default function Navbar() {
             </button>
 
             {langDropdownOpen && (
-              <div className="absolute right-0 mt-3 w-32 bg-[#FFFFFF] border border-[#E5E1D8] shadow-[0_12px_36px_rgba(17,17,16,0.12)] py-1 z-50">
+              <div className="absolute right-0 mt-3 w-32 bg-[var(--ag-surface)] border border-[var(--ag-border)] shadow-[0_12px_36px_rgba(0,0,0,0.22)] py-1 z-50">
                 {[
                   { code: 'tr', label: 'Türkçe' },
                   { code: 'en', label: 'English' },
@@ -138,13 +175,14 @@ export default function Navbar() {
                     key={opt.code}
                     type="button"
                     onClick={() => {
+                      playSwitch(true);
                       setLanguage(opt.code);
                       setLangDropdownOpen(false);
                     }}
                     className={`w-full text-left px-4 py-2 text-xs tracking-wide transition-colors ${
                       language === opt.code
-                        ? 'text-[#111110] font-semibold bg-[#F7F5F0]'
-                        : 'text-[#524F48] hover:bg-[#F7F5F0]/70 hover:text-[#111110]'
+                        ? 'text-[var(--ag-ink)] font-semibold bg-[var(--ag-bg)]'
+                        : 'text-[var(--ag-muted)] hover:bg-[var(--ag-bg)] hover:text-[var(--ag-ink)]'
                     }`}
                   >
                     {opt.label}
@@ -157,7 +195,10 @@ export default function Navbar() {
           <button
             type="button"
             className={`md:hidden flex items-center justify-center p-1.5 transition-colors ${brandTextClass}`}
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            onClick={() => {
+              playSwitch(!mobileMenuOpen);
+              setMobileMenuOpen(!mobileMenuOpen);
+            }}
             aria-label="Menu"
           >
             <span className="material-symbols-outlined text-2xl">
@@ -171,29 +212,31 @@ export default function Navbar() {
       {mobileMenuOpen && (
         <div
           className={`md:hidden border-t px-6 py-6 flex flex-col gap-5 ${
-            isOverDarkHero
+            useLightText
               ? 'bg-[#0B0B0A]/95 border-white/10 text-[#F7F5F0]'
-              : 'bg-[#F7F5F0] border-[#E5E1D8] text-[#111110]'
+              : 'bg-[var(--ag-bg)] border-[var(--ag-border)] text-[var(--ag-ink)]'
           }`}
         >
           <Link
             to="/"
-            onClick={() => setMobileMenuOpen(false)}
+            onClick={() => {
+              playSwitch(true);
+              setMobileMenuOpen(false);
+            }}
             className={`text-xs uppercase tracking-[0.2em] ${
-              isActive('/')
-                ? 'font-semibold opacity-100'
-                : 'opacity-75 hover:opacity-100'
+              isActive('/') ? 'font-semibold opacity-100' : 'opacity-75 hover:opacity-100'
             }`}
           >
             {t('nav_showroom')}
           </Link>
           <Link
             to="/services"
-            onClick={() => setMobileMenuOpen(false)}
+            onClick={() => {
+              playSwitch(true);
+              setMobileMenuOpen(false);
+            }}
             className={`text-xs uppercase tracking-[0.2em] ${
-              isActive('/services')
-                ? 'font-semibold opacity-100'
-                : 'opacity-75 hover:opacity-100'
+              isActive('/services') ? 'font-semibold opacity-100' : 'opacity-75 hover:opacity-100'
             }`}
           >
             {t('nav_services')}

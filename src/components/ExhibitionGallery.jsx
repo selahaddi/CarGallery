@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../LanguageContext';
+import { useAtelier } from '../AtelierContext';
+import EngineSoundButton from './EngineSoundButton';
 
 export default function ExhibitionGallery({ items }) {
   const { language, t } = useLanguage();
+  const { playDetent } = useAtelier();
+  const playDetentRef = useRef(playDetent);
   const runwayRef = useRef(null);
   const trackRef = useRef(null);
   const photoRefs = useRef([]);
@@ -11,11 +15,16 @@ export default function ExhibitionGallery({ items }) {
   const currentProgressRef = useRef(0);
   const targetProgressRef = useRef(0);
   const maxTranslateRef = useRef(0);
+  const prevActiveRef = useRef(0);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [progressPct, setProgressPct] = useState(0);
 
   const count = items.length;
+
+  useEffect(() => {
+    playDetentRef.current = playDetent;
+  }, [playDetent]);
 
   const formatNumber = useCallback(
     (num) => {
@@ -30,7 +39,6 @@ export default function ExhibitionGallery({ items }) {
 
   const padNum = (n) => String(n).padStart(2, '0');
 
-  // Measure horizontal track width whenever items or viewport change
   const measureTrack = useCallback(() => {
     const track = trackRef.current;
     if (!track) return;
@@ -44,7 +52,6 @@ export default function ExhibitionGallery({ items }) {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     measureTrack();
-    // Re-measure shortly after paint/fonts settle
     const measureTimer = setTimeout(measureTrack, 150);
 
     const computeTargetProgress = () => {
@@ -76,19 +83,22 @@ export default function ExhibitionGallery({ items }) {
         const x = -(p * maxTranslateRef.current);
         track.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
 
-        // Subtle internal parallax per exhibit photograph
         if (!prefersReduced && count > 1) {
           const floatIdx = p * (count - 1);
           for (let i = 0; i < count; i++) {
             const imgEl = photoRefs.current[i];
             if (!imgEl) continue;
             const delta = Math.max(-1.5, Math.min(1.5, i - floatIdx));
-            const shift = delta * -28; // px
+            const shift = delta * -28;
             imgEl.style.transform = `translate3d(${shift.toFixed(1)}px, 0, 0) scale(1.08)`;
           }
         }
 
         const nextIdx = count > 1 ? Math.round(p * (count - 1)) : 0;
+        if (prevActiveRef.current !== nextIdx) {
+          prevActiveRef.current = nextIdx;
+          playDetentRef.current(count > 1 ? nextIdx / (count - 1) : 0.5);
+        }
         setActiveIndex((prev) => (prev !== nextIdx ? nextIdx : prev));
         setProgressPct(Math.round(p * 100));
       }
@@ -115,11 +125,11 @@ export default function ExhibitionGallery({ items }) {
     };
   }, [count, measureTrack]);
 
-  // Jump smoothly to a specific exhibit number from the floor ruler
   const jumpToExhibit = (idx) => {
     const runway = runwayRef.current;
     if (!runway || count <= 1) return;
     const clampedIdx = Math.max(0, Math.min(count - 1, idx));
+    playDetent(count > 1 ? clampedIdx / (count - 1) : 0.5);
     const rect = runway.getBoundingClientRect();
     const runwayTop = window.scrollY + rect.top;
     const scrollable = Math.max(1, rect.height - window.innerHeight);
@@ -134,19 +144,19 @@ export default function ExhibitionGallery({ items }) {
     count > 1 ? { height: `calc(100vh + ${(count - 1) * 65}vh)` } : { minHeight: '82vh' };
 
   return (
-    <div className="w-screen ml-[calc(-50vw+50%)] bg-[#F7F5F0]">
+    <div className="w-screen ml-[calc(-50vw+50%)] bg-[var(--ag-bg)] transition-colors duration-500">
       {/* ================= DESKTOP HORIZONTAL EXHIBITION HALL ================= */}
       <div ref={runwayRef} style={runwayHeightStyle} className="hidden md:block relative">
         <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-between pt-24 pb-7">
           {/* Top Subtle Exhibition Status Line */}
-          <div className="max-w-7xl w-full mx-auto px-10 flex items-center justify-between text-[10px] uppercase tracking-[0.24em] text-[#6B6860] shrink-0">
+          <div className="max-w-7xl w-full mx-auto px-10 flex items-center justify-between text-[10px] uppercase tracking-[0.24em] text-[var(--ag-muted)] shrink-0">
             <span className="flex items-center gap-3">
-              <span className="w-6 h-[1px] bg-[#8F754F]" />
-              <span className="text-[#8F754F] font-medium">
+              <span className="w-6 h-[1px] bg-[var(--ag-accent)]" />
+              <span className="text-[var(--ag-accent)] font-medium">
                 {t('exhibit_no')} {padNum(activeIndex + 1)} / {padNum(count)}
               </span>
-              <span className="text-[#111110]/30">·</span>
-              <span className="text-[#111110] font-medium truncate max-w-[280px]">
+              <span className="opacity-30">·</span>
+              <span className="text-[var(--ag-ink)] font-medium truncate max-w-[280px]">
                 {items[activeIndex]?.title || ''}
               </span>
             </span>
@@ -178,21 +188,24 @@ export default function ExhibitionGallery({ items }) {
                     key={item.id}
                     className="w-[72vw] max-w-[900px] shrink-0 group"
                   >
+                    {/* Exhibit Number + Quick Engine Acoustic Preview */}
+                    <div className="flex items-center justify-between mb-3 text-[11px] uppercase tracking-[0.22em]">
+                      <div className="flex items-center gap-4">
+                        <span className="text-[var(--ag-accent)] font-medium tabular-nums">
+                          {t('exhibit_no')} {padNum(idx + 1)}
+                        </span>
+                        <span className="text-[var(--ag-muted)]">{item.category || ''}</span>
+                      </div>
+                      <EngineSoundButton title={item.title} category={item.category} compact />
+                    </div>
+
                     <Link
                       to={itemUrl}
                       className="block focus:outline-none"
                       data-cursor={t('cursor_inspect')}
                     >
-                      {/* Exhibit Number + Category Line */}
-                      <div className="flex items-center justify-between mb-3 text-[11px] uppercase tracking-[0.22em]">
-                        <span className="text-[#8F754F] font-medium tabular-nums">
-                          {t('exhibit_no')} {padNum(idx + 1)}
-                        </span>
-                        <span className="text-[#6B6860]">{item.category || ''}</span>
-                      </div>
-
                       {/* Architectural Framed Photograph */}
-                      <div className="aspect-[16/9] max-h-[52vh] w-full bg-[#EFECE6] overflow-hidden relative">
+                      <div className="atelier-artwork-frame aspect-[16/9] max-h-[50vh] w-full bg-[var(--ag-bg-elevated)] overflow-hidden relative">
                         <img
                           ref={(el) => {
                             photoRefs.current[idx] = el;
@@ -200,7 +213,7 @@ export default function ExhibitionGallery({ items }) {
                           src={imageUrl}
                           alt={item.title}
                           loading={idx < 3 ? 'eager' : 'lazy'}
-                          className="w-full h-full object-cover will-change-transform transition-opacity duration-500"
+                          className="atelier-artwork-img w-full h-full object-cover will-change-transform"
                           style={{ transform: 'scale(1.08)' }}
                         />
                         {!item.status && (
@@ -211,16 +224,16 @@ export default function ExhibitionGallery({ items }) {
                       </div>
 
                       {/* Museum Wall Plaque */}
-                      <div className="pt-5 grid grid-cols-12 gap-6 items-end border-b border-[#E5E1D8] pb-5">
+                      <div className="pt-5 grid grid-cols-12 gap-6 items-end border-b border-[var(--ag-border)] pb-5">
                         <div className="col-span-7">
-                          <h2 className="font-editorial text-3xl lg:text-[42px] font-normal text-[#111110] leading-[1.06] tracking-[-0.015em] group-hover:text-[#8F754F] transition-colors truncate">
+                          <h2 className="font-editorial text-3xl lg:text-[42px] font-normal text-[var(--ag-ink)] leading-[1.06] tracking-[-0.015em] group-hover:text-[var(--ag-accent)] transition-colors truncate">
                             {item.title}
                           </h2>
-                          <p className="text-[11px] uppercase tracking-[0.14em] text-[#6B6860] mt-2 truncate">
+                          <p className="text-[11px] uppercase tracking-[0.14em] text-[var(--ag-muted)] mt-2 truncate">
                             {metaParts.join('  ·  ')}
                           </p>
                           {item.summary && (
-                            <p className="text-xs text-[#6B6860] mt-2 line-clamp-1 max-w-xl">
+                            <p className="text-xs text-[var(--ag-muted)] mt-2 line-clamp-1 max-w-xl">
                               {item.summary}
                             </p>
                           )}
@@ -228,18 +241,18 @@ export default function ExhibitionGallery({ items }) {
 
                         <div className="col-span-5 text-right space-y-1.5">
                           {item.price && (
-                            <p className="font-editorial text-2xl lg:text-3xl text-[#111110] tabular-nums leading-none">
+                            <p className="font-editorial text-2xl lg:text-3xl text-[var(--ag-ink)] tabular-nums leading-none">
                               €{formatNumber(item.price)}
                             </p>
                           )}
                           <div className="flex items-center justify-end gap-4 pt-1">
                             {item.monthly_rate && (
-                              <span className="text-[11px] tracking-[0.06em] text-[#6B6860] tabular-nums">
+                              <span className="text-[11px] tracking-[0.06em] text-[var(--ag-muted)] tabular-nums">
                                 €{formatNumber(item.monthly_rate)}
                                 {item.term_months ? ` / ${item.term_months} ${t('card_months')}` : ''}
                               </span>
                             )}
-                            <span className="inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.18em] text-[#111110] group-hover:text-[#8F754F] transition-colors">
+                            <span className="inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.18em] text-[var(--ag-ink)] group-hover:text-[var(--ag-accent)] transition-colors">
                               <span>{t('card_configure')}</span>
                               <span className="material-symbols-outlined text-[15px] transition-transform duration-300 group-hover:translate-x-1">
                                 arrow_forward
@@ -259,7 +272,6 @@ export default function ExhibitionGallery({ items }) {
           {count > 1 && (
             <div className="max-w-7xl w-full mx-auto px-10 shrink-0">
               <div className="flex items-center justify-between gap-6">
-                {/* Clickable Exhibit Numbers */}
                 <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-hide">
                   {items.map((item, idx) => {
                     const isActive = idx === activeIndex;
@@ -271,8 +283,8 @@ export default function ExhibitionGallery({ items }) {
                         title={item.title}
                         className={`px-2 py-1 text-[11px] tabular-nums tracking-[0.12em] transition-all border-b ${
                           isActive
-                            ? 'text-[#111110] border-[#111110] font-semibold'
-                            : 'text-[#6B6860]/70 border-transparent hover:text-[#111110]'
+                            ? 'text-[var(--ag-ink)] border-[var(--ag-ink)] font-semibold'
+                            : 'text-[var(--ag-muted)]/70 border-transparent hover:text-[var(--ag-ink)]'
                         }`}
                       >
                         {padNum(idx + 1)}
@@ -281,11 +293,10 @@ export default function ExhibitionGallery({ items }) {
                   })}
                 </div>
 
-                {/* Progress Bar + Step Arrows */}
                 <div className="flex items-center gap-4 shrink-0">
-                  <div className="w-28 lg:w-44 h-[1px] bg-[#DDD8CE] relative overflow-hidden">
+                  <div className="w-28 lg:w-44 h-[1px] bg-[var(--ag-border-strong)] relative overflow-hidden">
                     <div
-                      className="absolute inset-y-0 left-0 bg-[#111110] transition-all duration-150"
+                      className="absolute inset-y-0 left-0 bg-[var(--ag-ink)] transition-all duration-150"
                       style={{ width: `${Math.max(6, progressPct)}%` }}
                     />
                   </div>
@@ -294,8 +305,8 @@ export default function ExhibitionGallery({ items }) {
                       type="button"
                       onClick={() => jumpToExhibit(activeIndex - 1)}
                       disabled={activeIndex === 0}
-                      aria-label="Önceki eser"
-                      className="w-8 h-8 border border-[#DDD8CE] flex items-center justify-center text-[#111110] hover:border-[#111110] hover:bg-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                      aria-label="Previous"
+                      className="w-8 h-8 border border-[var(--ag-border-strong)] flex items-center justify-center text-[var(--ag-ink)] hover:border-[var(--ag-ink)] hover:bg-[var(--ag-surface)] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                     >
                       <span className="material-symbols-outlined text-[16px]">west</span>
                     </button>
@@ -303,8 +314,8 @@ export default function ExhibitionGallery({ items }) {
                       type="button"
                       onClick={() => jumpToExhibit(activeIndex + 1)}
                       disabled={activeIndex >= count - 1}
-                      aria-label="Sonraki eser"
-                      className="w-8 h-8 border border-[#DDD8CE] flex items-center justify-center text-[#111110] hover:border-[#111110] hover:bg-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                      aria-label="Next"
+                      className="w-8 h-8 border border-[var(--ag-border-strong)] flex items-center justify-center text-[var(--ag-ink)] hover:border-[var(--ag-ink)] hover:bg-[var(--ag-surface)] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                     >
                       <span className="material-symbols-outlined text-[16px]">east</span>
                     </button>
@@ -318,8 +329,8 @@ export default function ExhibitionGallery({ items }) {
 
       {/* ================= MOBILE TOUCH SNAP EXHIBITION ================= */}
       <div className="md:hidden pb-6">
-        <div className="px-6 mb-4 flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-[#6B6860]">
-          <span className="text-[#8F754F] font-medium">
+        <div className="px-6 mb-4 flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-[var(--ag-muted)]">
+          <span className="text-[var(--ag-accent)] font-medium">
             {t('exhibit_no')} 01 — {padNum(count)}
           </span>
           <span>{t('exhibition_swipe_hint')}</span>
@@ -338,34 +349,34 @@ export default function ExhibitionGallery({ items }) {
             ].filter(Boolean);
 
             return (
-              <article key={item.id} className="w-[86vw] shrink-0 snap-center">
+              <article key={item.id} className="w-[86vw] shrink-0 snap-center group">
+                <div className="flex items-center justify-between mb-2 text-[10px] uppercase tracking-[0.2em]">
+                  <span className="text-[var(--ag-accent)] font-medium tabular-nums">
+                    {t('exhibit_no')} {padNum(idx + 1)} / {padNum(count)}
+                  </span>
+                  <EngineSoundButton title={item.title} category={item.category} compact />
+                </div>
                 <Link to={itemUrl} className="block">
-                  <div className="flex items-center justify-between mb-2 text-[10px] uppercase tracking-[0.2em]">
-                    <span className="text-[#8F754F] font-medium tabular-nums">
-                      {t('exhibit_no')} {padNum(idx + 1)} / {padNum(count)}
-                    </span>
-                    <span className="text-[#6B6860] truncate max-w-[55%]">{item.category}</span>
-                  </div>
-                  <div className="aspect-[16/10] bg-[#EFECE6] overflow-hidden">
+                  <div className="atelier-artwork-frame aspect-[16/10] bg-[var(--ag-bg-elevated)] overflow-hidden relative">
                     <img
                       src={imageUrl}
                       alt={item.title}
                       loading={idx < 2 ? 'eager' : 'lazy'}
-                      className="w-full h-full object-cover"
+                      className="atelier-artwork-img w-full h-full object-cover"
                     />
                   </div>
-                  <div className="pt-4 pb-3 border-b border-[#E5E1D8]">
+                  <div className="pt-4 pb-3 border-b border-[var(--ag-border)]">
                     <div className="flex items-baseline justify-between gap-3">
-                      <h2 className="font-editorial text-2xl text-[#111110] leading-tight truncate">
+                      <h2 className="font-editorial text-2xl text-[var(--ag-ink)] leading-tight truncate">
                         {item.title}
                       </h2>
                       {item.price && (
-                        <span className="text-sm font-medium text-[#111110] tabular-nums whitespace-nowrap">
+                        <span className="text-sm font-medium text-[var(--ag-ink)] tabular-nums whitespace-nowrap">
                           €{formatNumber(item.price)}
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-[#6B6860] mt-1 truncate">
+                    <p className="text-[11px] text-[var(--ag-muted)] mt-1 truncate">
                       {metaParts.join(' · ')}
                     </p>
                   </div>

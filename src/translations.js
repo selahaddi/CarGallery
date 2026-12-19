@@ -263,7 +263,15 @@ export const translations = {
     cursor_zoom: "Yakınlaş",
     exhibition_walk_hint: "Yürümek için aşağı kaydırın",
     exhibition_swipe_hint: "Gezinmek için yana kaydırın",
-    exhibit_no: "NO."
+    exhibit_no: "NO.",
+    atelier_day: "Gündüz",
+    atelier_night: "Gece",
+    sound_on: "Ses Açık",
+    sound_off: "Ses Kapalı",
+    engine_listen: "Motoru Dinle",
+    engine_stop: "Durdur",
+    engine_acoustic_hint: "Soğuk çalıştırma ve devir akustiği önizlemesi",
+    engine_active_acoustic: "Canlı Akustik Simülasyon"
   },
   en: {
     // General / Navbar
@@ -529,7 +537,15 @@ export const translations = {
     cursor_zoom: "Zoom",
     exhibition_walk_hint: "Scroll down to walk the gallery",
     exhibition_swipe_hint: "Swipe to explore the gallery",
-    exhibit_no: "NO."
+    exhibit_no: "NO.",
+    atelier_day: "Day",
+    atelier_night: "Night",
+    sound_on: "Sound On",
+    sound_off: "Muted",
+    engine_listen: "Listen to Engine",
+    engine_stop: "Stop",
+    engine_acoustic_hint: "Cold-start & rev acoustic signature preview",
+    engine_active_acoustic: "Live Acoustic Simulation"
   },
   de: {
     // General / Navbar
@@ -795,6 +811,14 @@ export const translations = {
     cursor_zoom: "Vergrößern",
     exhibition_walk_hint: "Scrollen für den Rundgang",
     exhibition_swipe_hint: "Wischen zum Entdecken",
-    exhibit_no: "NR."
+    exhibit_no: "NR.",
+    atelier_day: "Tag",
+    atelier_night: "Nacht",
+    sound_on: "Ton An",
+    sound_off: "Ton Aus",
+    engine_listen: "Motor anhören",
+    engine_stop: "Stopp",
+    engine_acoustic_hint: "Kaltstart- & Drehzahl-Akustikvorschau",
+    engine_active_acoustic: "Live-Akustiksimulation"
   }
 };
