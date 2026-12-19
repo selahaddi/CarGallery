@@ -195,6 +195,7 @@ export default function ContentDetail() {
       const result = await response.json().catch(() => ({}));
 
       // Automatically download the generated PDF offer if returned by the server
+      let downloaded = false;
       if (result?.pdfBase64) {
         try {
           const byteChars = atob(result.pdfBase64);
@@ -207,10 +208,12 @@ export default function ContentDetail() {
           const a = document.createElement('a');
           a.href = url;
           a.download = result.filename || 'AutoRaten-Teklif.pdf';
+          a.style.display = 'none';
           document.body.appendChild(a);
           a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+          downloaded = true;
         } catch (dlErr) {
           console.warn('PDF download failed:', dlErr);
         }
@@ -235,9 +238,17 @@ export default function ContentDetail() {
         console.error("Supabase insert error (offers):", dbErr);
       }
 
-      alert(result?.emailSent ? t('detail_success_alert') : (result?.message || t('detail_success_alert')));
       setIsModalOpen(false);
       setFormData({ name: '', email: '', phone: '' });
+      setTimeout(() => {
+        alert(
+          result?.emailSent
+            ? t('detail_success_alert')
+            : downloaded
+            ? 'Teklif PDF belgeniz indirildi.'
+            : (result?.message || t('detail_success_alert'))
+        );
+      }, 200);
     } catch (e) {
       console.error("Form Submit Error:", e);
       alert(t('detail_error_alert') + " Lütfen daha sonra tekrar deneyin veya telefonla iletişime geçin.");
