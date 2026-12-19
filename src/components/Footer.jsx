@@ -1,9 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../LanguageContext';
+import { useAtelier } from '../AtelierContext';
 
 export default function Footer() {
   const { t } = useLanguage();
+  const { playTap } = useAtelier();
 
   return (
     <footer className="bg-[var(--ag-bg-elevated)] border-t border-[var(--ag-border)] text-[var(--ag-ink)] transition-colors duration-500">
@@ -23,10 +25,10 @@ export default function Footer() {
               {t('footer_explore')}
             </p>
             <div className="flex flex-col gap-2.5 text-sm text-[var(--ag-muted)]">
-              <Link to="/" className="hover:text-[var(--ag-ink)] transition-colors">
+              <Link to="/" onClick={playTap} className="hover:text-[var(--ag-ink)] transition-colors">
                 {t('nav_showroom')}
               </Link>
-              <Link to="/services" className="hover:text-[var(--ag-ink)] transition-colors">
+              <Link to="/services" onClick={playTap} className="hover:text-[var(--ag-ink)] transition-colors">
                 {t('nav_services')}
               </Link>
             </div>

@@ -2,12 +2,10 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../LanguageContext';
 import { useAtelier } from '../AtelierContext';
-import EngineSoundButton from './EngineSoundButton';
 
 export default function ExhibitionGallery({ items }) {
   const { language, t } = useLanguage();
-  const { playDetent } = useAtelier();
-  const playDetentRef = useRef(playDetent);
+  const { playDetent, playNavigate } = useAtelier();
   const runwayRef = useRef(null);
   const trackRef = useRef(null);
   const photoRefs = useRef([]);
@@ -15,16 +13,11 @@ export default function ExhibitionGallery({ items }) {
   const currentProgressRef = useRef(0);
   const targetProgressRef = useRef(0);
   const maxTranslateRef = useRef(0);
-  const prevActiveRef = useRef(0);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [progressPct, setProgressPct] = useState(0);
 
   const count = items.length;
-
-  useEffect(() => {
-    playDetentRef.current = playDetent;
-  }, [playDetent]);
 
   const formatNumber = useCallback(
     (num) => {
@@ -95,10 +88,6 @@ export default function ExhibitionGallery({ items }) {
         }
 
         const nextIdx = count > 1 ? Math.round(p * (count - 1)) : 0;
-        if (prevActiveRef.current !== nextIdx) {
-          prevActiveRef.current = nextIdx;
-          playDetentRef.current(count > 1 ? nextIdx / (count - 1) : 0.5);
-        }
         setActiveIndex((prev) => (prev !== nextIdx ? nextIdx : prev));
         setProgressPct(Math.round(p * 100));
       }
@@ -188,22 +177,20 @@ export default function ExhibitionGallery({ items }) {
                     key={item.id}
                     className="w-[72vw] max-w-[900px] shrink-0 group"
                   >
-                    {/* Exhibit Number + Quick Engine Acoustic Preview */}
-                    <div className="flex items-center justify-between mb-3 text-[11px] uppercase tracking-[0.22em]">
-                      <div className="flex items-center gap-4">
+                    <Link
+                      to={itemUrl}
+                      onClick={() => playNavigate()}
+                      className="block focus:outline-none"
+                      data-cursor={t('cursor_inspect')}
+                    >
+                      {/* Exhibit Number + Category Line */}
+                      <div className="flex items-center justify-between mb-3 text-[11px] uppercase tracking-[0.22em]">
                         <span className="text-[var(--ag-accent)] font-medium tabular-nums">
                           {t('exhibit_no')} {padNum(idx + 1)}
                         </span>
                         <span className="text-[var(--ag-muted)]">{item.category || ''}</span>
                       </div>
-                      <EngineSoundButton title={item.title} category={item.category} compact />
-                    </div>
 
-                    <Link
-                      to={itemUrl}
-                      className="block focus:outline-none"
-                      data-cursor={t('cursor_inspect')}
-                    >
                       {/* Architectural Framed Photograph */}
                       <div className="atelier-artwork-frame aspect-[16/9] max-h-[50vh] w-full bg-[var(--ag-bg-elevated)] overflow-hidden relative">
                         <img
@@ -350,13 +337,13 @@ export default function ExhibitionGallery({ items }) {
 
             return (
               <article key={item.id} className="w-[86vw] shrink-0 snap-center group">
-                <div className="flex items-center justify-between mb-2 text-[10px] uppercase tracking-[0.2em]">
-                  <span className="text-[var(--ag-accent)] font-medium tabular-nums">
-                    {t('exhibit_no')} {padNum(idx + 1)} / {padNum(count)}
-                  </span>
-                  <EngineSoundButton title={item.title} category={item.category} compact />
-                </div>
-                <Link to={itemUrl} className="block">
+                <Link to={itemUrl} onClick={() => playNavigate()} className="block">
+                  <div className="flex items-center justify-between mb-2 text-[10px] uppercase tracking-[0.2em]">
+                    <span className="text-[var(--ag-accent)] font-medium tabular-nums">
+                      {t('exhibit_no')} {padNum(idx + 1)} / {padNum(count)}
+                    </span>
+                    <span className="text-[var(--ag-muted)] truncate max-w-[55%]">{item.category}</span>
+                  </div>
                   <div className="atelier-artwork-frame aspect-[16/10] bg-[var(--ag-bg-elevated)] overflow-hidden relative">
                     <img
                       src={imageUrl}

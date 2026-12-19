@@ -267,11 +267,7 @@ export const translations = {
     atelier_day: "Gündüz",
     atelier_night: "Gece",
     sound_on: "Ses Açık",
-    sound_off: "Ses Kapalı",
-    engine_listen: "Motoru Dinle",
-    engine_stop: "Durdur",
-    engine_acoustic_hint: "Soğuk çalıştırma ve devir akustiği önizlemesi",
-    engine_active_acoustic: "Canlı Akustik Simülasyon"
+    sound_off: "Ses Kapalı"
   },
   en: {
     // General / Navbar
@@ -541,11 +537,7 @@ export const translations = {
     atelier_day: "Day",
     atelier_night: "Night",
     sound_on: "Sound On",
-    sound_off: "Muted",
-    engine_listen: "Listen to Engine",
-    engine_stop: "Stop",
-    engine_acoustic_hint: "Cold-start & rev acoustic signature preview",
-    engine_active_acoustic: "Live Acoustic Simulation"
+    sound_off: "Muted"
   },
   de: {
     // General / Navbar
@@ -815,10 +807,6 @@ export const translations = {
     atelier_day: "Tag",
     atelier_night: "Nacht",
     sound_on: "Ton An",
-    sound_off: "Ton Aus",
-    engine_listen: "Motor anhören",
-    engine_stop: "Stopp",
-    engine_acoustic_hint: "Kaltstart- & Drehzahl-Akustikvorschau",
-    engine_active_acoustic: "Live-Akustiksimulation"
+    sound_off: "Ton Aus"
   }
 };

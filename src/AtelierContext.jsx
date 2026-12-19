@@ -89,8 +89,6 @@ export function AtelierProvider({ children }) {
       if (next) {
         soundEngine.init();
         soundEngine.playConciergeChime();
-      } else {
-        soundEngine.stopEnginePreview();
       }
       return next;
     });
@@ -118,6 +116,25 @@ export function AtelierProvider({ children }) {
     if (soundEnabled) soundEngine.playConciergeChime();
   }, [soundEnabled]);
 
+  const playTap = useCallback(() => {
+    if (soundEnabled) soundEngine.playSoftTap();
+  }, [soundEnabled]);
+
+  const playShutter = useCallback(
+    (isOpening = true) => {
+      if (soundEnabled) soundEngine.playCameraShutter(isOpening);
+    },
+    [soundEnabled]
+  );
+
+  const playNavigate = useCallback(() => {
+    if (soundEnabled) soundEngine.playRoomTransition();
+  }, [soundEnabled]);
+
+  const playSuccess = useCallback(() => {
+    if (soundEnabled) soundEngine.playSuccessResolution();
+  }, [soundEnabled]);
+
   const value = useMemo(
     () => ({
       atelierMode,
@@ -129,6 +146,10 @@ export function AtelierProvider({ children }) {
       playSwitch,
       playHover,
       playChime,
+      playTap,
+      playShutter,
+      playNavigate,
+      playSuccess,
     }),
     [
       atelierMode,
@@ -140,6 +161,10 @@ export function AtelierProvider({ children }) {
       playSwitch,
       playHover,
       playChime,
+      playTap,
+      playShutter,
+      playNavigate,
+      playSuccess,
     ]
   );
 

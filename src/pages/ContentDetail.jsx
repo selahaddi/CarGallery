@@ -4,7 +4,6 @@ import { supabase } from '../supabaseClient';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import { useLanguage, useTranslatedContent } from '../LanguageContext';
 import { useAtelier } from '../AtelierContext';
-import EngineSoundButton from '../components/EngineSoundButton';
 import { Helmet } from 'react-helmet-async';
 
 export default function ContentDetail() {
@@ -24,7 +23,7 @@ export default function ContentDetail() {
   const panStart = useRef({ x: 0, y: 0 });
   const [formData, setFormData] = useState({ name: '', email: '', phone: '' });
   const { language, t } = useLanguage();
-  const { playDetent, playSwitch, playChime } = useAtelier();
+  const { playDetent, playSwitch, playChime, playShutter, playTap, playSuccess } = useAtelier();
   const translatedContent = useTranslatedContent(content);
   const displayContent = translatedContent || content;
 
@@ -222,6 +221,7 @@ export default function ContentDetail() {
         // Hata fırlatmıyoruz, ana webhook çalıştıysa kullanıcıya success mesajı gitsin.
       }
 
+      playSuccess();
       alert(t('detail_success_alert'));
       setIsModalOpen(false);
       setFormData({ name: '', email: '', phone: '' });
@@ -312,7 +312,7 @@ export default function ContentDetail() {
               src={mainImage}
               alt={content.title}
               onClick={() => {
-                playSwitch(true);
+                playShutter(true);
                 setLightboxIdx(activeImageIdx);
                 setZoomLevel(1);
                 setPanPosition({ x: 0, y: 0 });
@@ -323,7 +323,7 @@ export default function ContentDetail() {
             <button
               type="button"
               onClick={() => {
-                playSwitch(true);
+                playShutter(true);
                 setLightboxIdx(activeImageIdx);
                 setZoomLevel(1);
                 setPanPosition({ x: 0, y: 0 });
@@ -357,11 +357,6 @@ export default function ContentDetail() {
               ))}
             </div>
           )}
-
-          {/* Procedural Engine Acoustic Synthesizer Bar */}
-          <div className="mt-6">
-            <EngineSoundButton title={content.title} category={content.category} />
-          </div>
         </section>
 
         {/* Main Content Grid */}
@@ -625,6 +620,7 @@ export default function ContentDetail() {
                     type="text"
                     required
                     value={formData.name}
+                    onFocus={playTap}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     className="w-full bg-[var(--ag-bg)] border border-[var(--ag-border)] px-4 py-3 text-sm text-[var(--ag-ink)] focus:outline-none focus:border-[var(--ag-ink)] transition-colors"
                   />
@@ -637,6 +633,7 @@ export default function ContentDetail() {
                     type="email"
                     required
                     value={formData.email}
+                    onFocus={playTap}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     className="w-full bg-[var(--ag-bg)] border border-[var(--ag-border)] px-4 py-3 text-sm text-[var(--ag-ink)] focus:outline-none focus:border-[var(--ag-ink)] transition-colors"
                   />
@@ -649,6 +646,7 @@ export default function ContentDetail() {
                     type="tel"
                     required
                     value={formData.phone}
+                    onFocus={playTap}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     className="w-full bg-[var(--ag-bg)] border border-[var(--ag-border)] px-4 py-3 text-sm text-[var(--ag-ink)] focus:outline-none focus:border-[var(--ag-ink)] transition-colors"
                   />
@@ -683,13 +681,13 @@ export default function ContentDetail() {
           <div
             className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
             style={{ zIndex: 10000 }}
-            onClick={(e) => { if (e.target === e.currentTarget) { setLightboxOpen(false); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); } }}
+            onClick={(e) => { if (e.target === e.currentTarget) { playShutter(false); setLightboxOpen(false); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); } }}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') { setLightboxOpen(false); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }
-              if (e.key === 'ArrowRight') { setLightboxIdx(prev => (prev + 1) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }
-              if (e.key === 'ArrowLeft') { setLightboxIdx(prev => (prev - 1 + galleryImages.length) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }
-              if (e.key === '+' || e.key === '=') setZoomLevel(prev => Math.min(prev + 0.5, 3));
-              if (e.key === '-') setZoomLevel(prev => Math.max(prev - 0.5, 1));
+              if (e.key === 'Escape') { playShutter(false); setLightboxOpen(false); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }
+              if (e.key === 'ArrowRight') { playDetent(0.7); setLightboxIdx(prev => (prev + 1) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }
+              if (e.key === 'ArrowLeft') { playDetent(0.3); setLightboxIdx(prev => (prev - 1 + galleryImages.length) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }
+              if (e.key === '+' || e.key === '=') { playDetent(0.8); setZoomLevel(prev => Math.min(prev + 0.5, 3)); }
+              if (e.key === '-') { playDetent(0.2); setZoomLevel(prev => Math.max(prev - 0.5, 1)); }
             }}
             tabIndex={0}
             ref={(el) => el && el.focus()}
@@ -699,7 +697,7 @@ export default function ContentDetail() {
               {/* Zoom Controls */}
               <div className="flex items-center gap-1 bg-black/50 backdrop-blur-md rounded-full px-2 py-1 border border-white/10">
                 <button
-                  onClick={() => { setZoomLevel(prev => Math.max(prev - 0.5, 1)); setPanPosition({ x: 0, y: 0 }); }}
+                  onClick={() => { playDetent(0.25); setZoomLevel(prev => Math.max(prev - 0.5, 1)); setPanPosition({ x: 0, y: 0 }); }}
                   className="w-8 h-8 flex items-center justify-center text-white/80 hover:text-white transition-colors rounded-full hover:bg-white/10"
                   title="Zoom Out"
                 >
@@ -707,7 +705,7 @@ export default function ContentDetail() {
                 </button>
                 <span className="text-white/70 text-xs font-label-caps min-w-[40px] text-center">{Math.round(zoomLevel * 100)}%</span>
                 <button
-                  onClick={() => setZoomLevel(prev => Math.min(prev + 0.5, 3))}
+                  onClick={() => { playDetent(0.75); setZoomLevel(prev => Math.min(prev + 0.5, 3)); }}
                   className="w-8 h-8 flex items-center justify-center text-white/80 hover:text-white transition-colors rounded-full hover:bg-white/10"
                   title="Zoom In"
                 >
@@ -715,7 +713,7 @@ export default function ContentDetail() {
                 </button>
                 {zoomLevel > 1 && (
                   <button
-                    onClick={() => { setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
+                    onClick={() => { playTap(); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
                     className="w-8 h-8 flex items-center justify-center text-white/80 hover:text-white transition-colors rounded-full hover:bg-white/10"
                     title="Reset"
                   >
@@ -725,7 +723,7 @@ export default function ContentDetail() {
               </div>
               {/* Close */}
               <button
-                onClick={() => { setLightboxOpen(false); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
+                onClick={() => { playShutter(false); setLightboxOpen(false); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
                 className="w-10 h-10 flex items-center justify-center bg-black/50 backdrop-blur-md text-white/80 hover:text-white rounded-full border border-white/10 hover:bg-white/10 transition-all"
               >
                 <span className="material-symbols-outlined">close</span>
@@ -741,13 +739,13 @@ export default function ContentDetail() {
             {galleryImages.length > 1 && (
               <>
                 <button
-                  onClick={(e) => { e.stopPropagation(); setLightboxIdx(prev => (prev - 1 + galleryImages.length) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
+                  onClick={(e) => { e.stopPropagation(); playDetent(0.3); setLightboxIdx(prev => (prev - 1 + galleryImages.length) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
                   className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-black/40 backdrop-blur-md text-white/70 hover:text-white rounded-full border border-white/10 hover:bg-white/10 transition-all z-10"
                 >
                   <span className="material-symbols-outlined text-2xl">chevron_left</span>
                 </button>
                 <button
-                  onClick={(e) => { e.stopPropagation(); setLightboxIdx(prev => (prev + 1) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
+                  onClick={(e) => { e.stopPropagation(); playDetent(0.7); setLightboxIdx(prev => (prev + 1) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
                   className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-black/40 backdrop-blur-md text-white/70 hover:text-white rounded-full border border-white/10 hover:bg-white/10 transition-all z-10"
                 >
                   <span className="material-symbols-outlined text-2xl">chevron_right</span>
@@ -803,7 +801,7 @@ export default function ContentDetail() {
                 {galleryImages.map((img, idx) => (
                   <div
                     key={idx}
-                    onClick={(e) => { e.stopPropagation(); setLightboxIdx(idx); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
+                    onClick={(e) => { e.stopPropagation(); playDetent(idx / Math.max(1, galleryImages.length - 1)); setLightboxIdx(idx); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
                     className={`w-14 h-10 rounded-lg overflow-hidden cursor-pointer transition-all flex-shrink-0 border-2 ${
                       idx === lightboxIdx ? 'border-white opacity-100 shadow-lg' : 'border-transparent opacity-50 hover:opacity-80'
                     }`}

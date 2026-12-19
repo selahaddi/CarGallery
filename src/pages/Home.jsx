@@ -19,7 +19,7 @@ export default function Home() {
   const [viewMode, setViewMode] = useState('exhibition'); // 'exhibition' | 'catalog'
 
   const { t, trText } = useLanguage();
-  const { playSwitch } = useAtelier();
+  const { playSwitch, playTap } = useAtelier();
   const translatedContents = useTranslatedContents(contents);
 
   useEffect(() => {
@@ -215,6 +215,7 @@ export default function Home() {
                 <input
                   type="text"
                   value={searchTerm}
+                  onFocus={playTap}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder={t('search_models_placeholder')}
                   className="w-full sm:w-60 bg-transparent border-b border-[var(--ag-border-strong)] focus:border-[var(--ag-ink)] pl-6 pr-2 py-1.5 text-xs text-[var(--ag-ink)] placeholder:text-[var(--ag-muted)]/70 focus:outline-none transition-colors"

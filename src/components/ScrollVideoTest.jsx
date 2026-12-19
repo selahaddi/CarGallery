@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useLanguage } from '../LanguageContext';
+import { useAtelier } from '../AtelierContext';
 import './ScrollVideoTest.css';
 
 const INITIAL_BATCH_SIZE = 20;
@@ -8,6 +9,7 @@ const BACKGROUND_BATCH_DELAY = 40;
 
 export default function ScrollVideoTest() {
   const { t } = useLanguage();
+  const { playNavigate } = useAtelier();
   const canvasRef = useRef(null);
   const profileImgRef = useRef(null);
   const scrollContainerRef = useRef(null);
@@ -77,6 +79,7 @@ export default function ScrollVideoTest() {
   );
 
   const handleSkipToCollection = () => {
+    playNavigate();
     if (scrollContainerRef.current) {
       const rect = scrollContainerRef.current.getBoundingClientRect();
       const targetY = window.scrollY + rect.top + rect.height - window.innerHeight + 2;

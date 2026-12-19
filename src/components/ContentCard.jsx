@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../LanguageContext';
+import { useAtelier } from '../AtelierContext';
 
 export default function ContentCard({ content }) {
   const { language, t } = useLanguage();
+  const { playNavigate } = useAtelier();
   const imageUrl =
     content.image_url ||
     (content.images && content.images.length > 0
@@ -25,7 +27,12 @@ export default function ContentCard({ content }) {
   ].filter(Boolean);
 
   return (
-    <Link to={itemUrl} className="block group cursor-pointer" data-cursor={t('cursor_inspect')}>
+    <Link
+      to={itemUrl}
+      onClick={() => playNavigate()}
+      className="block group cursor-pointer"
+      data-cursor={t('cursor_inspect')}
+    >
       <article className="bg-transparent transition-colors">
         <div className="atelier-artwork-frame aspect-[16/10] bg-[var(--ag-bg-elevated)] relative overflow-hidden">
           <img
