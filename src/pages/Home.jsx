@@ -16,7 +16,7 @@ export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOption, setSortOption] = useState('custom');
-  const [viewMode, setViewMode] = useState('exhibition'); // 'exhibition' | 'catalog'
+  const [viewMode, setViewMode] = useState('catalog'); // 'catalog' | 'exhibition'
 
   const { t, trText } = useLanguage();
   const { playSwitch, playTap } = useAtelier();
