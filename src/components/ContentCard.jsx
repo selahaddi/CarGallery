@@ -25,7 +25,7 @@ export default function ContentCard({ content }) {
   ].filter(Boolean);
 
   return (
-    <Link to={itemUrl} className="block group cursor-pointer">
+    <Link to={itemUrl} className="block group cursor-pointer" data-cursor={t('cursor_inspect')}>
       <article className="bg-transparent transition-colors">
         {/* Clean Editorial Photograph */}
         <div className="aspect-[16/10] bg-[#EFECE6] relative overflow-hidden">

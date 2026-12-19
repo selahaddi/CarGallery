@@ -256,7 +256,14 @@ export const translations = {
     detail_highlights: "Öne Çıkan Donanımlar",
     detail_finance_plan: "Finansman Planı",
     detail_private_consulting: "Özel Danışmanlık",
-    services_process_label: "Süreç"
+    services_process_label: "Süreç",
+    view_exhibition: "Sergi",
+    view_catalog: "Katalog",
+    cursor_inspect: "İncele",
+    cursor_zoom: "Yakınlaş",
+    exhibition_walk_hint: "Yürümek için aşağı kaydırın",
+    exhibition_swipe_hint: "Gezinmek için yana kaydırın",
+    exhibit_no: "NO."
   },
   en: {
     // General / Navbar
@@ -515,7 +522,14 @@ export const translations = {
     detail_highlights: "Key Highlights",
     detail_finance_plan: "Financing Plan",
     detail_private_consulting: "Private Advisory",
-    services_process_label: "Process"
+    services_process_label: "Process",
+    view_exhibition: "Exhibition",
+    view_catalog: "Catalog",
+    cursor_inspect: "Inspect",
+    cursor_zoom: "Zoom",
+    exhibition_walk_hint: "Scroll down to walk the gallery",
+    exhibition_swipe_hint: "Swipe to explore the gallery",
+    exhibit_no: "NO."
   },
   de: {
     // General / Navbar
@@ -774,6 +788,13 @@ export const translations = {
     detail_highlights: "Ausstattungshighlights",
     detail_finance_plan: "Finanzierungsplan",
     detail_private_consulting: "Persönliche Beratung",
-    services_process_label: "Ablauf"
+    services_process_label: "Ablauf",
+    view_exhibition: "Ausstellung",
+    view_catalog: "Katalog",
+    cursor_inspect: "Entdecken",
+    cursor_zoom: "Vergrößern",
+    exhibition_walk_hint: "Scrollen für den Rundgang",
+    exhibition_swipe_hint: "Wischen zum Entdecken",
+    exhibit_no: "NR."
   }
 };

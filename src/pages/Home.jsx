@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '../supabaseClient';
 import ContentCard from '../components/ContentCard';
+import ExhibitionGallery from '../components/ExhibitionGallery';
 import { Loader2, Search } from 'lucide-react';
 import { useLanguage, useTranslatedContents } from '../LanguageContext';
 import ScrollVideoTest from '../components/ScrollVideoTest';
@@ -14,6 +15,7 @@ export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOption, setSortOption] = useState('custom');
+  const [viewMode, setViewMode] = useState('exhibition'); // 'exhibition' | 'catalog'
 
   const { t, trText } = useLanguage();
   const translatedContents = useTranslatedContents(contents);
@@ -170,35 +172,65 @@ export default function Home() {
             })}
           </div>
 
-          {/* Minimal Search & Sort Row */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-4 pt-3 border-t border-[#E5E1D8]/60">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#6B6860] absolute left-0 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder={t('search_models_placeholder')}
-                className="w-full sm:w-60 bg-transparent border-b border-[#D8D3C8] focus:border-[#111110] pl-6 pr-2 py-1.5 text-xs text-[#111110] placeholder:text-[#6B6860]/70 focus:outline-none transition-colors"
-              />
+          {/* Minimal View Mode + Search & Sort Row */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-[#E5E1D8]/60">
+            {/* Sergi / Katalog Switcher */}
+            <div className="inline-flex items-center border border-[#DDD8CE] bg-white/70 self-start">
+              <button
+                type="button"
+                onClick={() => setViewMode('exhibition')}
+                className={`inline-flex items-center gap-1.5 px-4 py-1.5 text-[10px] uppercase tracking-[0.2em] transition-colors ${
+                  viewMode === 'exhibition'
+                    ? 'bg-[#111110] text-[#F7F5F0]'
+                    : 'text-[#6B6860] hover:text-[#111110]'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[14px]">view_carousel</span>
+                <span>{t('view_exhibition')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('catalog')}
+                className={`inline-flex items-center gap-1.5 px-4 py-1.5 text-[10px] uppercase tracking-[0.2em] transition-colors ${
+                  viewMode === 'catalog'
+                    ? 'bg-[#111110] text-[#F7F5F0]'
+                    : 'text-[#6B6860] hover:text-[#111110]'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[14px]">grid_view</span>
+                <span>{t('view_catalog')}</span>
+              </button>
             </div>
 
-            <select
-              aria-label={t('sort_by')}
-              value={sortOption}
-              onChange={(e) => setSortOption(e.target.value)}
-              className="bg-transparent border-b border-[#D8D3C8] focus:border-[#111110] py-1.5 pr-4 text-[11px] uppercase tracking-[0.14em] text-[#111110] focus:outline-none cursor-pointer"
-            >
-              <option value="custom">{t('sort_curation')}</option>
-              <option value="price_desc">{t('sort_price_desc')}</option>
-              <option value="price_asc">{t('sort_price_asc')}</option>
-              <option value="newest">{t('sort_newest_short')}</option>
-              <option value="az">{t('sort_az')}</option>
-            </select>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[#6B6860] absolute left-0 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder={t('search_models_placeholder')}
+                  className="w-full sm:w-60 bg-transparent border-b border-[#D8D3C8] focus:border-[#111110] pl-6 pr-2 py-1.5 text-xs text-[#111110] placeholder:text-[#6B6860]/70 focus:outline-none transition-colors"
+                />
+              </div>
+
+              <select
+                aria-label={t('sort_by')}
+                value={sortOption}
+                onChange={(e) => setSortOption(e.target.value)}
+                className="bg-transparent border-b border-[#D8D3C8] focus:border-[#111110] py-1.5 pr-4 text-[11px] uppercase tracking-[0.14em] text-[#111110] focus:outline-none cursor-pointer"
+              >
+                <option value="custom">{t('sort_curation')}</option>
+                <option value="price_desc">{t('sort_price_desc')}</option>
+                <option value="price_asc">{t('sort_price_asc')}</option>
+                <option value="newest">{t('sort_newest_short')}</option>
+                <option value="az">{t('sort_az')}</option>
+              </select>
+            </div>
           </div>
         </div>
 
-        {/* Collection Grid */}
+        {/* Collection Display: Exhibition Hall vs Catalog Grid */}
         {filteredContents.length === 0 ? (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -219,6 +251,8 @@ export default function Home() {
               {t('clear_filters')}
             </button>
           </motion.div>
+        ) : viewMode === 'exhibition' ? (
+          <ExhibitionGallery items={filteredContents} />
         ) : (
           <motion.div
             layout

@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import GalleryCursor from './components/GalleryCursor';
 import Home from './pages/Home';
 import Services from './pages/Services';
 import ContentDetail from './pages/ContentDetail';
@@ -16,18 +18,36 @@ function ScrollToTop() {
   return null;
 }
 
+function PageFrame({ children }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
 function Layout() {
+  const location = useLocation();
+
   return (
     <div className="min-h-screen flex flex-col">
       <ScrollToTop />
+      <GalleryCursor />
       <Navbar />
       <div className="flex-1">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/services" element={<Services />} />
-          <Route path="/icerik/:slug" element={<ContentDetail />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <AnimatePresence mode="wait">
+          <Routes location={location} key={location.pathname}>
+            <Route path="/" element={<PageFrame><Home /></PageFrame>} />
+            <Route path="/services" element={<PageFrame><Services /></PageFrame>} />
+            <Route path="/icerik/:slug" element={<PageFrame><ContentDetail /></PageFrame>} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </AnimatePresence>
       </div>
       <Footer />
     </div>

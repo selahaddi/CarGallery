@@ -293,7 +293,10 @@ export default function ContentDetail() {
           </div>
 
           {/* Main Stage Photograph */}
-          <div className="mt-8 bg-[#EFECE6] relative aspect-[16/10] md:aspect-[21/10] overflow-hidden group cursor-zoom-in">
+          <div
+            data-cursor={t('cursor_zoom')}
+            className="mt-8 bg-[#EFECE6] relative aspect-[16/10] md:aspect-[21/10] overflow-hidden group cursor-zoom-in"
+          >
             <img
               src={mainImage}
               alt={content.title}
