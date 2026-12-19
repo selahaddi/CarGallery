@@ -263,7 +263,11 @@ export const translations = {
     cursor_zoom: "Yakınlaş",
     exhibition_walk_hint: "Yürümek için aşağı kaydırın",
     exhibition_swipe_hint: "Gezinmek için yana kaydırın",
-    exhibit_no: "NO."
+    exhibit_no: "NO.",
+    srv6_label: "06 · Özel Danışmanlık",
+    srv6_title: "Birebir Atölye Randevusu",
+    srv6_desc: "Koleksiyonumuzdaki araçları yerinde incelemek veya özel finansman planı oluşturmak için vitrine geçin.",
+    srv6_cta: "Koleksiyonu İncele"
   },
   en: {
     // General / Navbar
@@ -529,7 +533,11 @@ export const translations = {
     cursor_zoom: "Zoom",
     exhibition_walk_hint: "Scroll down to walk the gallery",
     exhibition_swipe_hint: "Swipe to explore the gallery",
-    exhibit_no: "NO."
+    exhibit_no: "NO.",
+    srv6_label: "06 · Private Advisory",
+    srv6_title: "Bespoke Atelier Viewing",
+    srv6_desc: "Step into our curated collection to inspect vehicles in detail and tailor your monthly financing plan.",
+    srv6_cta: "Explore Collection"
   },
   de: {
     // General / Navbar
@@ -795,6 +803,10 @@ export const translations = {
     cursor_zoom: "Vergrößern",
     exhibition_walk_hint: "Scrollen für den Rundgang",
     exhibition_swipe_hint: "Wischen zum Entdecken",
-    exhibit_no: "NR."
+    exhibit_no: "NR.",
+    srv6_label: "06 · Persönliche Beratung",
+    srv6_title: "Privater Atelier-Termin",
+    srv6_desc: "Entdecken Sie unsere kuratierte Fahrzeugkollektion und gestalten Sie Ihren individuellen Finanzierungsplan.",
+    srv6_cta: "Kollektion entdecken"
   }
 };
