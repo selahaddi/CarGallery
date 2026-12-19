@@ -225,7 +225,38 @@ export const translations = {
 
     // DashboardRow
     dash_row_sold: "Satıldı / Stokta Yok",
-    dash_row_per_month: "/ Ay"
+    dash_row_per_month: "/ Ay",
+
+    // Warm Gallery & Editorial UI
+    scroll_hint: "Aşağı Kaydır",
+    skip_to_collection: "Koleksiyonu Gör",
+    vehicles_available_suffix: "Seçkin Araç Mevcut",
+    search_models_placeholder: "Model veya kategori ara...",
+    sort_curation: "Kürasyon Sırası",
+    sort_price_desc: "Fiyat: Yüksek → Düşük",
+    sort_price_asc: "Fiyat: Düşük → Yüksek",
+    sort_newest_short: "En Yeni",
+    sort_az: "Alfabetik (A–Z)",
+    no_matching_vehicles: "Arama kriterlerinize uygun araç bulunamadı.",
+    clear_filters: "Filtreleri Temizle",
+    atelier_1_label: "01 · Ekspertiz",
+    atelier_1_title: "Sertifikalı Geçmiş & Kondisyon",
+    atelier_1_desc: "Koleksiyonumuzdaki her araç çok noktalı teknik incelemeden geçer ve tam servis geçmişiyle sunulur.",
+    atelier_2_label: "02 · Finansman",
+    atelier_2_title: "Kişiye Özel Ödeme Planı",
+    atelier_2_desc: "Esnek peşinat ve vade seçenekleriyle bütçenize en uygun aylık planı dakikalar içinde oluşturun.",
+    atelier_3_label: "03 · Teslimat",
+    atelier_3_title: "Kapalı & Sigortalı Teslim",
+    atelier_3_desc: "Seçtiğiniz otomobili tüm tescil işlemleri tamamlanmış şekilde adresinize güvenle teslim ediyoruz.",
+    footer_tagline: "Seçkin otomobil koleksiyonu, şeffaf finansman ve kişiye özel danışmanlık.",
+    footer_explore: "Keşfet",
+    footer_legal: "Yasal",
+    footer_rights_clean: "Tüm hakları saklıdır.",
+    detail_fullscreen: "Tam Ekran",
+    detail_highlights: "Öne Çıkan Donanımlar",
+    detail_finance_plan: "Finansman Planı",
+    detail_private_consulting: "Özel Danışmanlık",
+    services_process_label: "Süreç"
   },
   en: {
     // General / Navbar
@@ -453,7 +484,38 @@ export const translations = {
 
     // DashboardRow
     dash_row_sold: "Sold / Out of Stock",
-    dash_row_per_month: "/ Mo"
+    dash_row_per_month: "/ Mo",
+
+    // Warm Gallery & Editorial UI
+    scroll_hint: "Scroll Down",
+    skip_to_collection: "View Collection",
+    vehicles_available_suffix: "Curated Vehicles Available",
+    search_models_placeholder: "Search model or category...",
+    sort_curation: "Curated Order",
+    sort_price_desc: "Price: High → Low",
+    sort_price_asc: "Price: Low → High",
+    sort_newest_short: "Newest",
+    sort_az: "Alphabetical (A–Z)",
+    no_matching_vehicles: "No vehicles match your search criteria.",
+    clear_filters: "Clear Filters",
+    atelier_1_label: "01 · Inspection",
+    atelier_1_title: "Certified History & Condition",
+    atelier_1_desc: "Every vehicle in our collection undergoes a multi-point technical inspection and includes a full service record.",
+    atelier_2_label: "02 · Financing",
+    atelier_2_title: "Tailored Payment Plans",
+    atelier_2_desc: "Create the monthly plan that fits your budget in minutes with flexible down payment and term options.",
+    atelier_3_label: "03 · Delivery",
+    atelier_3_title: "Enclosed & Insured Delivery",
+    atelier_3_desc: "We safely deliver your chosen automobile to your door with all registration formalities completed.",
+    footer_tagline: "Curated automobile collection, transparent financing, and personalized advisory.",
+    footer_explore: "Explore",
+    footer_legal: "Legal",
+    footer_rights_clean: "All rights reserved.",
+    detail_fullscreen: "Fullscreen",
+    detail_highlights: "Key Highlights",
+    detail_finance_plan: "Financing Plan",
+    detail_private_consulting: "Private Advisory",
+    services_process_label: "Process"
   },
   de: {
     // General / Navbar
@@ -681,6 +743,37 @@ export const translations = {
 
     // DashboardRow
     dash_row_sold: "Verkauft / Nicht auf Lager",
-    dash_row_per_month: "/ Monat"
+    dash_row_per_month: "/ Monat",
+
+    // Warm Gallery & Editorial UI
+    scroll_hint: "Nach unten scrollen",
+    skip_to_collection: "Kollektion ansehen",
+    vehicles_available_suffix: "Ausgewählte Fahrzeuge verfügbar",
+    search_models_placeholder: "Modell oder Kategorie suchen...",
+    sort_curation: "Kuratierte Reihenfolge",
+    sort_price_desc: "Preis: Hoch → Niedrig",
+    sort_price_asc: "Preis: Niedrig → Hoch",
+    sort_newest_short: "Neueste",
+    sort_az: "Alphabetisch (A–Z)",
+    no_matching_vehicles: "Keine Fahrzeuge entsprechen Ihren Suchkriterien.",
+    clear_filters: "Filter zurücksetzen",
+    atelier_1_label: "01 · Prüfung",
+    atelier_1_title: "Zertifizierte Historie & Zustand",
+    atelier_1_desc: "Jedes Fahrzeug unserer Kollektion durchläuft eine umfassende technische Prüfung mit lückenloser Servicehistorie.",
+    atelier_2_label: "02 · Finanzierung",
+    atelier_2_title: "Individueller Zahlungsplan",
+    atelier_2_desc: "Erstellen Sie in wenigen Minuten die passende Monatsrate mit flexibler Anzahlung und Laufzeit.",
+    atelier_3_label: "03 · Auslieferung",
+    atelier_3_title: "Geschlossener & versicherter Transport",
+    atelier_3_desc: "Wir liefern Ihr Wunschfahrzeug zulassungsfertig und sicher direkt bis vor Ihre Tür.",
+    footer_tagline: "Kuratierte Automobilkollektion, transparente Finanzierung und persönliche Beratung.",
+    footer_explore: "Entdecken",
+    footer_legal: "Rechtliches",
+    footer_rights_clean: "Alle Rechte vorbehalten.",
+    detail_fullscreen: "Vollbild",
+    detail_highlights: "Ausstattungshighlights",
+    detail_finance_plan: "Finanzierungsplan",
+    detail_private_consulting: "Persönliche Beratung",
+    services_process_label: "Ablauf"
   }
 };

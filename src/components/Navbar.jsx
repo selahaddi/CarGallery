@@ -1,21 +1,46 @@
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { supabase } from '../supabaseClient';
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { useEffect, useState, useRef } from 'react';
 import { useLanguage } from '../LanguageContext';
 
 export default function Navbar() {
-  const [session, setSession] = useState(null);
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isOverDarkHero, setIsOverDarkHero] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const { language, setLanguage, t } = useLanguage();
-  const navigate = useNavigate();
   const location = useLocation();
   const langDropdownRef = useRef(null);
-  const lastScrollY = useRef(0);
 
-  // Scroll event removed as navbar is always visible
+  useEffect(() => {
+    const updateNavTheme = () => {
+      const y = window.scrollY;
+      setScrolled(y > 24);
 
-  // Close language dropdown when clicking outside
+      if (location.pathname === '/') {
+        const heroEl = document.querySelector('.scroll-test-wrapper .scroll-container');
+        if (heroEl) {
+          const rect = heroEl.getBoundingClientRect();
+          const maxScroll = Math.max(1, rect.height - window.innerHeight);
+          const progress = Math.min(1, Math.max(0, -rect.top / maxScroll));
+          // Switch cleanly to light navbar as the video begins its Warm Gallery fade
+          setIsOverDarkHero(progress < 0.8);
+          return;
+        }
+      }
+      setIsOverDarkHero(false);
+    };
+
+    updateNavTheme();
+    window.addEventListener('scroll', updateNavTheme, { passive: true });
+    window.addEventListener('resize', updateNavTheme);
+    const timer = setTimeout(updateNavTheme, 120);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('scroll', updateNavTheme);
+      window.removeEventListener('resize', updateNavTheme);
+    };
+  }, [location.pathname]);
+
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (langDropdownRef.current && !langDropdownRef.current.contains(e.target)) {
@@ -32,170 +57,149 @@ export default function Navbar() {
     };
   }, [langDropdownOpen]);
 
-  // Lock body scroll when mobile menu is open
-  useEffect(() => {
-    if (mobileMenuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => { document.body.style.overflow = ''; };
-  }, [mobileMenuOpen]);
-
-  // Close mobile menu on route change
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    navigate('/');
-  };
-
   const isActive = (path) => location.pathname === path;
 
+  const navSurfaceClass = isOverDarkHero
+    ? 'bg-gradient-to-b from-[#0B0B0A]/80 via-[#0B0B0A]/45 to-transparent border-b border-white/10'
+    : scrolled
+    ? 'bg-[#F7F5F0]/96 backdrop-blur-md border-b border-[#E5E1D8] shadow-[0_1px_12px_rgba(17,17,16,0.04)]'
+    : 'bg-[#F7F5F0]/95 backdrop-blur-sm border-b border-[#E5E1D8]/70';
+
+  const brandTextClass = isOverDarkHero ? 'text-[#F7F5F0]' : 'text-[#111110]';
+  const activeLinkClass = isOverDarkHero
+    ? 'text-[#F7F5F0] border-[#F7F5F0] font-medium'
+    : 'text-[#111110] border-[#111110] font-medium';
+  const inactiveLinkClass = isOverDarkHero
+    ? 'text-[#F7F5F0]/80 border-transparent hover:text-[#F7F5F0]'
+    : 'text-[#524F48] border-transparent hover:text-[#111110]';
+  const langBtnClass = isOverDarkHero
+    ? 'text-[#F7F5F0] hover:text-white'
+    : 'text-[#111110] hover:text-[#8F754F]';
+
   return (
-    <nav 
-      className="fixed top-4 md:top-8 left-1/2 -translate-x-1/2 w-[95%] md:w-[90%] max-w-6xl liquid-glass-nav rounded-full transition-all duration-300 ease-in-out translate-y-0 opacity-100 backdrop-blur-2xl bg-white/40 shadow-sm"
+    <nav
+      className={`fixed top-0 inset-x-0 transition-all duration-300 ${navSurfaceClass}`}
       style={{ zIndex: 9999 }}
     >
-      <div className="flex justify-between items-center px-4 md:px-10 py-2.5 md:py-4 w-full">
-        <div className="flex items-center gap-12">
-          <Link to="/" className="font-h3 text-h3 tracking-tighter text-primary flex items-center gap-2">
-            <span className="w-2 h-2 bg-primary rounded-full hidden sm:block"></span>
-            <span className="hidden sm:block">AutoRaten</span>
-            <span className="sm:hidden">AR</span>
+      <div className="max-w-7xl mx-auto px-6 md:px-10 h-20 flex items-center justify-between">
+        {/* Wordmark */}
+        <Link
+          to="/"
+          className={`text-sm md:text-[15px] font-medium tracking-[0.28em] uppercase hover:opacity-80 transition-colors ${brandTextClass}`}
+        >
+          AutoRaten
+        </Link>
+
+        {/* Center Navigation */}
+        <div className="hidden md:flex items-center gap-10">
+          <Link
+            to="/"
+            className={`text-[11px] uppercase tracking-[0.18em] py-1 transition-colors border-b ${
+              isActive('/') ? activeLinkClass : inactiveLinkClass
+            }`}
+          >
+            {t('nav_showroom')}
           </Link>
-          <div className="hidden md:flex gap-8">
-            <Link 
-              to="/" 
-              className={`font-body-md text-body-md transition-colors ${isActive('/') ? 'text-primary font-bold border-b border-primary pb-1' : 'text-secondary hover:text-primary'}`}
-            >
-              {t('nav_showroom')}
-            </Link>
-            <Link 
-              to="/services" 
-              className={`font-body-md text-body-md transition-colors ${isActive('/services') ? 'text-primary font-bold border-b border-primary pb-1' : 'text-secondary hover:text-primary'}`}
-            >
-              {t('nav_services')}
-            </Link>
-            <Link 
-              to="/dashboard" 
-              className={`font-body-md text-body-md transition-colors ${isActive('/dashboard') ? 'text-primary font-bold border-b border-primary pb-1' : 'text-secondary hover:text-primary'}`}
-            >
-              {t('nav_panel')}
-            </Link>
-          </div>
+          <Link
+            to="/services"
+            className={`text-[11px] uppercase tracking-[0.18em] py-1 transition-colors border-b ${
+              isActive('/services') ? activeLinkClass : inactiveLinkClass
+            }`}
+          >
+            {t('nav_services')}
+          </Link>
         </div>
-        <div className="flex items-center gap-4 sm:gap-6">
-          <button className="material-symbols-outlined text-secondary hover:text-primary transition-colors hidden sm:block">search</button>
-          
-          {/* Language Switcher */}
+
+        {/* Right Controls */}
+        <div className="flex items-center gap-5">
           <div className="relative" ref={langDropdownRef}>
-            <button 
+            <button
+              type="button"
               onClick={() => setLangDropdownOpen(!langDropdownOpen)}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-full border border-border-subtle hover:bg-surface-container-low transition-colors outline-none"
+              className={`flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] transition-colors py-1.5 ${langBtnClass}`}
+              aria-label="Language"
             >
-              <span className="material-symbols-outlined text-secondary text-sm">language</span>
-              <span className="uppercase text-xs font-label-caps text-label-caps text-primary">{language}</span>
+              <span>{language}</span>
+              <span className="material-symbols-outlined text-[15px]">expand_more</span>
             </button>
-            
+
             {langDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-28 rounded-xl bg-surface/90 backdrop-blur-xl border border-border-subtle shadow-xl overflow-hidden z-50">
-                <button 
-                  onClick={() => { setLanguage('tr'); setLangDropdownOpen(false); }}
-                  className={`w-full text-left px-4 py-2 text-sm font-body-md transition-colors ${language === 'tr' ? 'text-primary font-bold bg-surface-container-low' : 'text-secondary hover:bg-surface-container-low'}`}
-                >
-                  Türkçe
-                </button>
-                <button 
-                  onClick={() => { setLanguage('en'); setLangDropdownOpen(false); }}
-                  className={`w-full text-left px-4 py-2 text-sm font-body-md transition-colors ${language === 'en' ? 'text-primary font-bold bg-surface-container-low' : 'text-secondary hover:bg-surface-container-low'}`}
-                >
-                  English
-                </button>
-                <button 
-                  onClick={() => { setLanguage('de'); setLangDropdownOpen(false); }}
-                  className={`w-full text-left px-4 py-2 text-sm font-body-md transition-colors ${language === 'de' ? 'text-primary font-bold bg-surface-container-low' : 'text-secondary hover:bg-surface-container-low'}`}
-                >
-                  Deutsch
-                </button>
+              <div className="absolute right-0 mt-3 w-32 bg-[#FFFFFF] border border-[#E5E1D8] shadow-[0_12px_36px_rgba(17,17,16,0.12)] py-1 z-50">
+                {[
+                  { code: 'tr', label: 'Türkçe' },
+                  { code: 'en', label: 'English' },
+                  { code: 'de', label: 'Deutsch' },
+                ].map((opt) => (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    onClick={() => {
+                      setLanguage(opt.code);
+                      setLangDropdownOpen(false);
+                    }}
+                    className={`w-full text-left px-4 py-2 text-xs tracking-wide transition-colors ${
+                      language === opt.code
+                        ? 'text-[#111110] font-semibold bg-[#F7F5F0]'
+                        : 'text-[#524F48] hover:bg-[#F7F5F0]/70 hover:text-[#111110]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
               </div>
             )}
           </div>
 
-          {session ? (
-            <button onClick={handleSignOut} className="hidden sm:block bg-surface-container-low border border-border-subtle text-primary px-4 py-2 rounded-full font-label-caps text-label-caps hover:bg-surface-container-high active:scale-95 transition-all">
-              {t('btn_signout')}
-            </button>
-          ) : (
-            <Link to="/login" className="hidden sm:block">
-              <button className="bg-primary text-on-primary px-6 py-2 rounded-full font-label-caps text-label-caps active:scale-95 transition-all hover:bg-secondary">
-                {t('btn_signin')}
-              </button>
-            </Link>
-          )}
-
-          {/* Mobile menu toggle */}
-          <button 
-            className="md:hidden flex items-center justify-center p-2 text-primary focus:outline-none" 
+          <button
+            type="button"
+            className={`md:hidden flex items-center justify-center p-1.5 transition-colors ${brandTextClass}`}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Menu"
           >
-            <span className="material-symbols-outlined text-2xl">{mobileMenuOpen ? 'close' : 'menu'}</span>
+            <span className="material-symbols-outlined text-2xl">
+              {mobileMenuOpen ? 'close' : 'menu'}
+            </span>
           </button>
         </div>
       </div>
 
-      {/* Mobile Menu with animation */}
-      <div 
-        className={`md:hidden absolute top-full mt-2 left-0 w-full bg-surface/95 backdrop-blur-xl border border-border-subtle shadow-lg rounded-2xl px-6 flex flex-col gap-6 z-40 overflow-hidden transition-all duration-300 ease-in-out ${
-          mobileMenuOpen ? 'max-h-96 py-6 opacity-100' : 'max-h-0 py-0 opacity-0 border-transparent'
-        }`}
-      >
-        <Link 
-          to="/" 
-          onClick={() => setMobileMenuOpen(false)}
-          className={`font-body-md text-lg transition-colors ${isActive('/') ? 'text-primary font-bold' : 'text-secondary'}`}
+      {/* Mobile Menu */}
+      {mobileMenuOpen && (
+        <div
+          className={`md:hidden border-t px-6 py-6 flex flex-col gap-5 ${
+            isOverDarkHero
+              ? 'bg-[#0B0B0A]/95 border-white/10 text-[#F7F5F0]'
+              : 'bg-[#F7F5F0] border-[#E5E1D8] text-[#111110]'
+          }`}
         >
-          {t('nav_showroom')}
-        </Link>
-        <Link 
-          to="/services" 
-          onClick={() => setMobileMenuOpen(false)}
-          className={`font-body-md text-lg transition-colors ${isActive('/services') ? 'text-primary font-bold' : 'text-secondary'}`}
-        >
-          {t('nav_services')}
-        </Link>
-        <Link 
-          to="/dashboard" 
-          onClick={() => setMobileMenuOpen(false)}
-          className={`font-body-md text-lg transition-colors ${isActive('/dashboard') ? 'text-primary font-bold' : 'text-secondary'}`}
-        >
-          {t('nav_panel')}
-        </Link>
-        <hr className="border-border-subtle" />
-        {session ? (
-           <button onClick={() => { handleSignOut(); setMobileMenuOpen(false); }} className="text-left font-body-md text-lg text-primary transition-colors">
-             {t('btn_signout')}
-           </button>
-        ) : (
-           <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="font-body-md text-lg text-primary font-bold transition-colors">
-             {t('btn_signin')}
-           </Link>
-        )}
-      </div>
+          <Link
+            to="/"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`text-xs uppercase tracking-[0.2em] ${
+              isActive('/')
+                ? 'font-semibold opacity-100'
+                : 'opacity-75 hover:opacity-100'
+            }`}
+          >
+            {t('nav_showroom')}
+          </Link>
+          <Link
+            to="/services"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`text-xs uppercase tracking-[0.2em] ${
+              isActive('/services')
+                ? 'font-semibold opacity-100'
+                : 'opacity-75 hover:opacity-100'
+            }`}
+          >
+            {t('nav_services')}
+          </Link>
+        </div>
+      )}
     </nav>
   );
 }

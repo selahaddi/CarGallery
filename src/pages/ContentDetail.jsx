@@ -2,7 +2,7 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { Loader2, ArrowLeft } from 'lucide-react';
-import { useLanguage } from '../LanguageContext';
+import { useLanguage, useTranslatedContent } from '../LanguageContext';
 import { Helmet } from 'react-helmet-async';
 
 export default function ContentDetail() {
@@ -22,6 +22,8 @@ export default function ContentDetail() {
   const panStart = useRef({ x: 0, y: 0 });
   const [formData, setFormData] = useState({ name: '', email: '', phone: '' });
   const { language, t } = useLanguage();
+  const translatedContent = useTranslatedContent(content);
+  const displayContent = translatedContent || content;
 
   const formatNumber = (num) => {
     if (num === null || num === undefined) return '';
@@ -35,40 +37,86 @@ export default function ContentDetail() {
   const [termMonths, setTermMonths] = useState(48);
   const [monthlyRate, setMonthlyRate] = useState(0);
 
-  useEffect(() => {
-    if (content) {
-      setDownPayment(content.down_payment || 0);
-      setTermMonths(content.term_months || 48);
-      setMonthlyRate(content.monthly_rate || 0);
-    }
-  }, [content]);
+  const FIN_LIMITS = {
+    minDownRatio: 0.1,
+    maxDownRatio: 0.8,
+    minInterest: 0,
+    maxInterest: 25,
+    baseTerms: [6, 12, 18, 24, 36, 48, 60, 72, 84, 96, 120],
+  };
 
-  const calculateMonthlyRate = (downVal, termVal) => {
-    if (!content) return 0;
-    const price = parseFloat(content.price || 0);
-    const interestRate = parseFloat(content.interest_rate || 3.8);
-    const principal = price - downVal;
+  const getTermBounds = (item = content) => {
+    const min = Math.max(1, parseInt(item?.min_term_months, 10) || 12);
+    const max = Math.min(120, Math.max(min, parseInt(item?.max_term_months, 10) || 72));
+    const options = FIN_LIMITS.baseTerms.filter((t) => t >= min && t <= max);
+    if (!options.includes(min)) options.unshift(min);
+    if (!options.includes(max)) options.push(max);
+    return { min, max, options: Array.from(new Set(options)).sort((a, b) => a - b) };
+  };
+
+  const getDownPaymentBounds = (priceVal) => {
+    const price = parseFloat(priceVal || 0);
+    if (price <= 0) return { min: 0, max: 0 };
+    const min = Math.max(0, Math.round((price * FIN_LIMITS.minDownRatio) / 500) * 500);
+    const max = Math.max(min, Math.round((price * FIN_LIMITS.maxDownRatio) / 500) * 500);
+    return { min, max };
+  };
+
+  const calculateMonthlyRate = (downVal, termVal, item = content) => {
+    if (!item) return 0;
+    const price = parseFloat(item.price || 0);
+    const rawRate = parseFloat(item.interest_rate || 3.8);
+    const interestRate = Math.min(FIN_LIMITS.maxInterest, Math.max(FIN_LIMITS.minInterest, isNaN(rawRate) ? 3.8 : rawRate));
+    const termBounds = getTermBounds(item);
+    const safeTerm = Math.min(termBounds.max, Math.max(termBounds.min, parseInt(termVal, 10) || termBounds.min));
+    const { min, max } = getDownPaymentBounds(price);
+    const safeDown = Math.min(max, Math.max(min, parseFloat(downVal) || 0));
+    const principal = price - safeDown;
     if (principal <= 0) return 0;
 
     const monthlyInt = (interestRate / 100) / 12;
     let payment = 0;
     if (monthlyInt > 0) {
-      payment = (principal * monthlyInt * Math.pow(1 + monthlyInt, termVal)) / (Math.pow(1 + monthlyInt, termVal) - 1);
+      payment = (principal * monthlyInt * Math.pow(1 + monthlyInt, safeTerm)) / (Math.pow(1 + monthlyInt, safeTerm) - 1);
     } else {
-      payment = principal / termVal;
+      payment = principal / safeTerm;
     }
     return Math.round(payment);
   };
 
+  useEffect(() => {
+    if (content) {
+      const price = parseFloat(content.price || 0);
+      const { min, max } = getDownPaymentBounds(price);
+      const initialDown = Math.min(max, Math.max(min, parseFloat(content.down_payment) || min));
+      const termBounds = getTermBounds(content);
+      const rawTerm = parseInt(content.term_months, 10) || 48;
+      const initialTerm = termBounds.options.reduce((prev, curr) =>
+        Math.abs(curr - rawTerm) < Math.abs(prev - rawTerm) ? curr : prev
+      );
+      setDownPayment(initialDown);
+      setTermMonths(initialTerm);
+      setMonthlyRate(calculateMonthlyRate(initialDown, initialTerm, content));
+    }
+  }, [content]);
+
   const handleDownPaymentChange = (val) => {
-    setDownPayment(val);
-    setMonthlyRate(calculateMonthlyRate(val, termMonths));
+    const { min, max } = getDownPaymentBounds(content?.price);
+    const clamped = Math.min(max, Math.max(min, parseFloat(val) || min));
+    setDownPayment(clamped);
+    setMonthlyRate(calculateMonthlyRate(clamped, termMonths));
   };
 
   const handleTermChange = (val) => {
-    setTermMonths(val);
-    setMonthlyRate(calculateMonthlyRate(downPayment, val));
+    const termBounds = getTermBounds(content);
+    const clamped = Math.min(termBounds.max, Math.max(termBounds.min, parseInt(val, 10) || termBounds.min));
+    setTermMonths(clamped);
+    setMonthlyRate(calculateMonthlyRate(downPayment, clamped));
   };
+
+  const termBounds = getTermBounds(content);
+  const downBounds = getDownPaymentBounds(content?.price);
+  const downPercent = content?.price > 0 ? Math.round((downPayment / parseFloat(content.price)) * 100) : 0;
 
   useEffect(() => {
     setActiveImageIdx(0);
@@ -210,340 +258,378 @@ export default function ContentDetail() {
         <meta property="og:image" content={mainImage} />
         <meta property="twitter:card" content="summary_large_image" />
       </Helmet>
-      <div className="orb orb-1"></div>
-      <div className="orb orb-2"></div>
-      <div className="pt-nav-height min-h-screen pb-24 md:pb-0">
-        <div className="rail-system min-h-screen">
-          <div className="rail-vertical"></div>
-          
-          {/* Hero Gallery Section */}
-          <section className="relative w-full h-[40vh] sm:h-[600px] bg-surface-container overflow-hidden flex items-center justify-center z-10 border-b border-border-subtle">
-            <img
-              src={mainImage}
-              alt=""
-              className="absolute inset-0 w-full h-full object-cover opacity-10 blur-xl scale-110 pointer-events-none z-0"
-            />
+      <div className="pt-20 min-h-screen pb-28 md:pb-20 bg-[#F7F5F0] text-[#111110]">
+        {/* Editorial Header & Gallery Stage */}
+        <section className="max-w-7xl mx-auto px-6 md:px-10 pt-8 md:pt-12">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-[#6B6860] hover:text-[#111110] transition-colors mb-8"
+          >
+            <span className="material-symbols-outlined text-[15px]">arrow_back</span>
+            <span>{t('detail_back')}</span>
+          </Link>
+
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[#E5E1D8]">
+            <div>
+              {displayContent.category && (
+                <p className="text-[11px] uppercase tracking-[0.22em] text-[#8F754F] font-medium mb-3">
+                  {displayContent.category}
+                </p>
+              )}
+              <h1 className="font-editorial text-4xl sm:text-5xl md:text-6xl font-normal text-[#111110] leading-[1.06] tracking-[-0.02em]">
+                {content.title}
+              </h1>
+            </div>
+            {content.price && (
+              <div className="lg:text-right">
+                <p className="text-[11px] uppercase tracking-[0.18em] text-[#6B6860] mb-1">
+                  {t('detail_price')}
+                </p>
+                <p className="font-editorial text-3xl sm:text-4xl text-[#111110] tabular-nums">
+                  €{formatNumber(content.price)}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Main Stage Photograph */}
+          <div className="mt-8 bg-[#EFECE6] relative aspect-[16/10] md:aspect-[21/10] overflow-hidden group cursor-zoom-in">
             <img
               src={mainImage}
               alt={content.title}
-              className="relative max-w-full max-h-full object-contain z-10 transition-transform duration-500 drop-shadow-xl p-8"
+              onClick={() => {
+                setLightboxIdx(activeImageIdx);
+                setZoomLevel(1);
+                setPanPosition({ x: 0, y: 0 });
+                setLightboxOpen(true);
+              }}
+              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
             />
-            <div className="absolute bottom-0 left-0 right-0 h-1/3 bg-gradient-to-t from-surface to-transparent z-20 pointer-events-none"></div>
-            
-            <div className="absolute bottom-6 sm:bottom-12 left-4 sm:left-gutter z-30 max-w-container-max w-full">
-              <p className="text-accent-indigo font-label-caps text-label-caps mb-2 tracking-widest">{t('showroom_subtitle').toUpperCase()}</p>
-              <h1 className="font-h1-mobile sm:font-h1 text-3xl sm:text-h1 text-primary mb-4 drop-shadow-sm">{content.title}</h1>
-              <div className="flex flex-wrap gap-4">
-                {content.category && (
-                  <div className="glass-panel border-border-subtle px-4 py-2 rounded-lg flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary text-sm">category</span>
-                    <span className="font-label-caps text-label-caps text-primary">{content.category}</span>
-                  </div>
-                )}
-                {content.features && content.features[0] && (
-                  <div className="glass-panel border-border-subtle px-4 py-2 rounded-lg flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary text-sm">stars</span>
-                    <span className="font-label-caps text-label-caps text-primary">{content.features[0]}</span>
-                  </div>
-                )}
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setLightboxIdx(activeImageIdx);
+                setZoomLevel(1);
+                setPanPosition({ x: 0, y: 0 });
+                setLightboxOpen(true);
+              }}
+              className="absolute bottom-5 right-5 bg-[#111110]/80 hover:bg-[#111110] text-[#F7F5F0] px-4 py-2 text-[10px] uppercase tracking-[0.2em] backdrop-blur-sm transition-colors"
+            >
+              {activeImageIdx + 1} / {galleryImages.length} · {t('detail_fullscreen')}
+            </button>
+          </div>
 
-            {/* Thumbnail Navigation */}
-            <div className="absolute right-4 sm:right-gutter bottom-6 sm:bottom-12 flex flex-row sm:flex-col gap-2 z-30">
-              {galleryImages.slice(0, 4).map((img, idx) => (
-                <div
+          {/* All Gallery Thumbnails */}
+          {galleryImages.length > 1 && (
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 mt-3">
+              {galleryImages.map((img, idx) => (
+                <button
                   key={idx}
+                  type="button"
                   onClick={() => setActiveImageIdx(idx)}
-                  className={`w-14 h-10 sm:w-20 sm:h-12 rounded border-2 overflow-hidden cursor-pointer transition-all ${idx === activeImageIdx ? 'border-primary opacity-100 shadow-md' : 'border-border-subtle opacity-60 hover:opacity-100 hover:border-primary/50'}`}
+                  className={`relative aspect-[16/10] overflow-hidden bg-[#EFECE6] transition-all border ${
+                    idx === activeImageIdx
+                      ? 'border-[#111110] opacity-100'
+                      : 'border-transparent opacity-60 hover:opacity-100'
+                  }`}
                 >
-                  <img src={img} alt={`Gallery ${idx + 1}`} className="w-full h-full object-cover" />
-                </div>
+                  <img src={img} alt={`${content.title} ${idx + 1}`} className="w-full h-full object-cover" />
+                </button>
               ))}
             </div>
-          </section>
+          )}
+        </section>
 
-          {/* Content Grid */}
-          <div className="max-w-container-max mx-auto px-4 sm:px-gutter grid grid-cols-1 lg:grid-cols-12 gap-8 py-12 relative z-10">
-
-            {/* Left: Technical Specs (Bento Style) */}
-            <div className="lg:col-span-7 space-y-8">
-              <Link to="/" className="inline-flex items-center text-secondary hover:text-primary transition-colors font-label-caps text-label-caps mb-2">
-                <span className="material-symbols-outlined text-sm mr-2">arrow_back</span>
-                {t('detail_back')}
-              </Link>
-              
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                <div className="glass-panel p-6 rounded-2xl flex flex-col justify-center items-center text-center">
-                  <span className="material-symbols-outlined text-accent-indigo text-4xl mb-3">calendar_today</span>
-                  <p className="text-secondary font-label-caps text-label-caps">{t('detail_first_reg')}</p>
-                  <p className="text-h3 font-h3 text-primary mt-1">{content.year || '-'}</p>
-                </div>
-                <div className="glass-panel p-6 rounded-2xl flex flex-col justify-center items-center text-center">
-                  <span className="material-symbols-outlined text-accent-indigo text-4xl mb-3">distance</span>
-                  <p className="text-secondary font-label-caps text-label-caps">{t('detail_mileage')}</p>
-                  <p className="text-h3 font-h3 text-primary mt-1">{content.mileage ? `${formatNumber(content.mileage)} km` : '-'}</p>
-                </div>
-                <div className="glass-panel p-6 rounded-2xl flex flex-col justify-center items-center text-center">
-                  <span className="material-symbols-outlined text-accent-indigo text-4xl mb-3">settings_input_component</span>
-                  <p className="text-secondary font-label-caps text-label-caps">{t('detail_gear')}</p>
-                  <p className="text-h3 font-h3 text-primary mt-1">{t('detail_automatic')}</p>
-                </div>
-              </div>
-
-              <div className="glass-panel p-8 rounded-2xl">
-                <h2 className="font-h3 text-h3 text-primary mb-6 flex items-center gap-3">
-                  <span className="w-1 h-6 bg-accent-indigo rounded-full"></span>
-                  {t('detail_description')}
-                </h2>
-                <p className="text-body-lg text-secondary leading-relaxed whitespace-pre-wrap">
-                  {content.body || content.summary || t('detail_no_desc')}
+        {/* Main Content Grid */}
+        <div className="max-w-7xl mx-auto px-6 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 pt-14">
+          {/* Left Column: Specs & Editorial Description */}
+          <div className="lg:col-span-7 space-y-12">
+            {/* Key Specs Hairline Grid */}
+            <div className="grid grid-cols-3 border-y border-[#E5E1D8] divide-x divide-[#E5E1D8] bg-white/60">
+              <div className="py-6 px-4 sm:px-6">
+                <p className="text-[10px] uppercase tracking-[0.18em] text-[#6B6860] mb-1.5">
+                  {t('detail_first_reg')}
                 </p>
-
-                {content.features && Array.isArray(content.features) && content.features.length > 0 && (
-                  <ul className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {content.features.map((feature, idx) => (
-                      <li key={idx} className="flex items-center gap-3 text-secondary">
-                        <span className="material-symbols-outlined text-accent-emerald text-sm">check_circle</span> {feature}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <p className="font-editorial text-2xl sm:text-3xl text-[#111110] tabular-nums">
+                  {content.year || '—'}
+                </p>
               </div>
-
-              {/* Bildergalerie */}
-              {galleryImages.length > 1 && (
-                <div className="glass-panel p-8 rounded-2xl mt-6">
-                  <h2 className="font-h3 text-h3 text-primary mb-6 flex items-center gap-3">
-                    <span className="w-1 h-6 bg-accent-indigo rounded-full"></span>
-                    {t('detail_gallery_tr')}
-                  </h2>
-
-                  {/* Main Preview Box */}
-                  <div className="relative w-full aspect-video rounded-xl overflow-hidden mb-6 bg-surface-container flex items-center justify-center border border-border-subtle">
-                    <img
-                      src={galleryImages[activeImageIdx]}
-                      alt=""
-                      className="absolute inset-0 w-full h-full object-cover opacity-10 blur-xl scale-110 pointer-events-none z-0"
-                    />
-                    <img
-                      src={galleryImages[activeImageIdx]}
-                      className="relative max-w-full max-h-full object-contain z-10 transition-all duration-500 cursor-pointer hover:scale-[1.02]"
-                      alt={`${content.title || 'Araç'} ${t('detail_preview')}`}
-                      onClick={() => { setLightboxIdx(activeImageIdx); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); setLightboxOpen(true); }}
-                    />
-                  </div>
-
-                  {/* Gallery Grid */}
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    {galleryImages.map((img, idx) => (
-                      <div
-                        key={idx}
-                        onClick={() => setActiveImageIdx(idx)}
-                        className={`group overflow-hidden rounded-xl cursor-pointer border-2 transition-all ${activeImageIdx === idx ? 'border-primary shadow-sm' : 'border-transparent hover:border-primary/30'}`}
-                      >
-                        <img
-                          src={img}
-                          className={`w-full h-24 object-cover transition-all duration-300 group-hover:scale-110 ${(idx > 2 && activeImageIdx !== idx) ? 'opacity-70 group-hover:opacity-100' : ''}`}
-                          alt={`Gallery view ${idx + 1}`}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Tags */}
-              {content.tags && Array.isArray(content.tags) && content.tags.length > 0 && (
-                <div className="glass-panel p-6 rounded-2xl flex flex-wrap gap-2 mt-6">
-                  <span className="material-symbols-outlined text-secondary mr-2">tag</span>
-                  {content.tags.map((tag, idx) => (
-                    <span key={idx} className="bg-surface-container-low text-secondary border border-border-subtle text-sm px-4 py-1.5 rounded-full font-label-caps text-label-caps">
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-              )}
+              <div className="py-6 px-4 sm:px-6">
+                <p className="text-[10px] uppercase tracking-[0.18em] text-[#6B6860] mb-1.5">
+                  {t('detail_mileage')}
+                </p>
+                <p className="font-editorial text-2xl sm:text-3xl text-[#111110] tabular-nums">
+                  {content.mileage ? `${formatNumber(content.mileage)} km` : '—'}
+                </p>
+              </div>
+              <div className="py-6 px-4 sm:px-6">
+                <p className="text-[10px] uppercase tracking-[0.18em] text-[#6B6860] mb-1.5">
+                  {t('detail_gear')}
+                </p>
+                <p className="font-editorial text-2xl sm:text-3xl text-[#111110]">
+                  {t('detail_automatic')}
+                </p>
+              </div>
             </div>
 
-            {/* Right: Finanzierungsdetails */}
-            <div className="lg:col-span-5">
-              <div className="glass-panel p-8 rounded-3xl sticky top-28 shadow-xl shadow-surface-container-low/50">
-                <h3 className="font-h3 text-h3 text-primary mb-8">{t('detail_fin_details')}</h3>
-                <div className="space-y-6">
-                  <div className="flex justify-between items-end border-b border-border-subtle pb-4">
-                    <span className="text-secondary font-label-caps text-label-caps">{t('detail_price')}</span>
-                    <span className="font-h2 text-h2 text-primary">{content.price ? `${formatNumber(content.price)} €` : '-'}</span>
-                  </div>
-                  
-                  {parseFloat(content.price) > 0 ? (
-                    <>
-                      {/* Calculator sliders */}
-                      <div className="space-y-6 pt-2">
-                        <div>
-                          <div className="flex justify-between text-label-caps font-label-caps text-secondary mb-3">
-                            <span>{t('detail_down_payment')}</span>
-                            <span className="text-primary">{formatNumber(downPayment)} €</span>
-                          </div>
-                          <input
-                            type="range"
-                            min={0}
-                            max={parseFloat(content.price)}
-                            step={1000}
-                            value={downPayment}
-                            onChange={(e) => handleDownPaymentChange(parseFloat(e.target.value))}
-                            className="w-full h-2 bg-surface-container rounded-lg appearance-none cursor-pointer accent-accent-indigo"
-                          />
-                        </div>
+            {/* Description */}
+            <div className="space-y-5">
+              <p className="text-[11px] uppercase tracking-[0.2em] text-[#8F754F] font-medium">
+                {t('detail_description')}
+              </p>
+              <p className="text-[15px] text-[#3B3A36] leading-[1.8] whitespace-pre-wrap">
+                {displayContent.body || displayContent.summary || t('detail_no_desc')}
+              </p>
+            </div>
 
-                        <div>
-                          <div className="flex justify-between text-label-caps font-label-caps text-secondary mb-3">
-                            <span>{t('detail_term')}</span>
-                            <span className="text-primary">{termMonths} {t('card_months')}</span>
-                          </div>
-                          <div className="flex flex-wrap gap-2">
-                            {[12, 24, 36, 48, 60, 72, 84].map((term) => (
-                              <button
-                                key={term}
-                                onClick={() => handleTermChange(term)}
-                                className={`flex-1 min-w-[50px] py-2 rounded-lg text-sm font-label-caps transition-all border ${
-                                  termMonths === term
-                                    ? 'bg-accent-indigo text-white border-accent-indigo shadow-md shadow-accent-indigo/20'
-                                    : 'bg-surface-container text-secondary border-border-subtle hover:border-accent-indigo/50 hover:text-primary'
-                                }`}
-                              >
-                                {term}
-                              </button>
-                            ))}
-                          </div>
+            {/* Features */}
+            {displayContent.features && Array.isArray(displayContent.features) && displayContent.features.length > 0 && (
+              <div className="pt-8 border-t border-[#E5E1D8] space-y-5">
+                <p className="text-[11px] uppercase tracking-[0.2em] text-[#8F754F] font-medium">
+                  {t('detail_highlights')}
+                </p>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-8">
+                  {displayContent.features.map((feature, idx) => (
+                    <li key={idx} className="flex items-center gap-3 text-sm text-[#111110] pb-2.5 border-b border-[#E5E1D8]/70">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#8F754F] shrink-0"></span>
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Tags */}
+            {displayContent.tags && Array.isArray(displayContent.tags) && displayContent.tags.length > 0 && (
+              <div className="pt-4 flex flex-wrap gap-2">
+                {displayContent.tags.map((tag, idx) => (
+                  <span
+                    key={idx}
+                    className="border border-[#DDD8CE] bg-white/70 text-[#6B6860] text-[11px] uppercase tracking-[0.14em] px-3.5 py-1.5"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Right Column: Warm Gallery Financing Atelier */}
+          <div className="lg:col-span-5">
+            <div className="bg-white border border-[#E5E1D8] p-7 sm:p-9 lg:sticky lg:top-28">
+              <p className="text-[11px] uppercase tracking-[0.22em] text-[#8F754F] font-medium mb-2">
+                {t('detail_finance_plan')}
+              </p>
+              <h2 className="font-editorial text-3xl text-[#111110] mb-8">
+                {t('detail_fin_details')}
+              </h2>
+
+              <div className="space-y-6">
+                <div className="flex justify-between items-baseline border-b border-[#E5E1D8] pb-4">
+                  <span className="text-[11px] uppercase tracking-[0.16em] text-[#6B6860]">
+                    {t('detail_price')}
+                  </span>
+                  <span className="font-editorial text-3xl text-[#111110] tabular-nums">
+                    {content.price ? `€${formatNumber(content.price)}` : '—'}
+                  </span>
+                </div>
+
+                {parseFloat(content.price) > 0 ? (
+                  <>
+                    <div className="space-y-6 pt-1">
+                      <div>
+                        <div className="flex justify-between text-[11px] uppercase tracking-[0.15em] text-[#6B6860] mb-3">
+                          <span>{t('detail_down_payment')}</span>
+                          <span className="text-[#111110] font-medium tabular-nums">
+                            €{formatNumber(downPayment)} ({downPercent}%)
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={downBounds.min}
+                          max={downBounds.max}
+                          step={500}
+                          value={downPayment}
+                          onChange={(e) => handleDownPaymentChange(parseFloat(e.target.value))}
+                          className="w-full h-1 bg-[#E5E1D8] appearance-none cursor-pointer accent-[#111110]"
+                        />
+                        <div className="flex justify-between text-[10px] tracking-[0.06em] text-[#6B6860] mt-2 tabular-nums">
+                          <span>Min %10 (€{formatNumber(downBounds.min)})</span>
+                          <span>Max %80 (€{formatNumber(downBounds.max)})</span>
                         </div>
                       </div>
 
-                      {/* Recalculated Monthly Rate Box */}
-                      <div className="bg-primary text-on-primary p-8 rounded-2xl shadow-lg relative overflow-hidden">
-                        {/* Decorative elements */}
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl transform translate-x-1/2 -translate-y-1/2"></div>
-                        
-                        <p className="font-label-caps text-label-caps mb-2 text-white/80">{t('detail_monthly_rate')}</p>
-                        <div className="flex items-baseline gap-2 relative z-10">
-                          <span className="font-h1 text-5xl md:text-6xl text-white tracking-tight">{formatNumber(monthlyRate)}</span>
-                          <span className="text-h3 text-white/80">€/{t('card_months')}</span>
+                      <div>
+                        <div className="flex justify-between text-[11px] uppercase tracking-[0.15em] text-[#6B6860] mb-3">
+                          <span>{t('detail_term')}</span>
+                          <span className="text-[#111110] font-medium tabular-nums">
+                            {termMonths} {t('card_months')}
+                          </span>
                         </div>
-                        <div className="flex flex-col justify-between text-white/70 text-sm mt-6 pt-4 border-t border-white/20 gap-2 relative z-10 font-label-caps">
-                          <div className="flex justify-between">
-                            <span>{t('detail_interest_rate')}: %{content.interest_rate || '3.8'}</span>
-                            <span>{t('detail_term')}: {termMonths} {t('card_months')}</span>
-                          </div>
-                          <div className="flex justify-between border-t border-white/10 pt-2 mt-2">
-                            <span>{t('detail_total_interest')}:</span>
-                            <span>{formatNumber(Math.max(0, (monthlyRate * termMonths) - (parseFloat(content.price) - downPayment)))} €</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span>{t('detail_total_cost')}:</span>
-                            <span className="font-bold text-white">{formatNumber((monthlyRate * termMonths) + downPayment)} €</span>
-                          </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {termBounds.options.map((term) => (
+                            <button
+                              key={term}
+                              type="button"
+                              onClick={() => handleTermChange(term)}
+                              className={`flex-1 min-w-[44px] py-2 text-xs tabular-nums transition-colors border ${
+                                termMonths === term
+                                  ? 'bg-[#111110] text-[#F7F5F0] border-[#111110]'
+                                  : 'bg-[#F7F5F0] text-[#6B6860] border-[#E5E1D8] hover:border-[#111110] hover:text-[#111110]'
+                              }`}
+                            >
+                              {term}
+                            </button>
+                          ))}
+                        </div>
+                        <p className="text-[10px] tracking-[0.06em] text-[#6B6860] mt-2 tabular-nums">
+                          {termBounds.min} – {termBounds.max} {t('card_months')}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Obsidian Summary Card */}
+                    <div className="bg-[#111110] text-[#F7F5F0] p-7">
+                      <p className="text-[10px] uppercase tracking-[0.2em] text-[#C8B28E] mb-2">
+                        {t('detail_monthly_rate')}
+                      </p>
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-editorial text-5xl text-[#F7F5F0] tabular-nums">
+                          €{formatNumber(monthlyRate)}
+                        </span>
+                        <span className="text-xs uppercase tracking-[0.14em] text-[#F7F5F0]/65">
+                          / {t('card_months')}
+                        </span>
+                      </div>
+                      <div className="mt-6 pt-4 border-t border-white/15 space-y-2 text-xs text-[#F7F5F0]/75 tabular-nums">
+                        <div className="flex justify-between">
+                          <span>{t('detail_interest_rate')}</span>
+                          <span>%{content.interest_rate || '3.8'}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>{t('detail_total_interest')}</span>
+                          <span>
+                            €{formatNumber(Math.max(0, monthlyRate * termMonths - (parseFloat(content.price) - downPayment)))}
+                          </span>
+                        </div>
+                        <div className="flex justify-between pt-2 border-t border-white/10 text-[#F7F5F0] font-medium">
+                          <span>{t('detail_total_cost')}</span>
+                          <span>€{formatNumber(monthlyRate * termMonths + downPayment)}</span>
                         </div>
                       </div>
-                      
-                      <div className="space-y-4 mt-8">
-                        <button
-                          onClick={() => setIsModalOpen(true)}
-                          className="w-full bg-accent-indigo hover:bg-accent-indigo/90 text-white py-5 rounded-xl font-label-caps text-label-caps transition-all duration-300 shadow-lg shadow-accent-indigo/20 active:scale-[0.98] text-center"
-                        >
-                          {t('detail_request_btn')}
-                        </button>
-                        <p className="text-center text-sm text-secondary font-label-caps">{t('detail_included_services')}</p>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="space-y-4 mt-8">
-                      <div className="bg-surface-container-low p-6 rounded-2xl border border-border-subtle text-center text-secondary">
-                        <span className="material-symbols-outlined text-4xl mb-2 opacity-50">request_quote</span>
-                        <p className="font-label-caps text-sm">{t('detail_price_on_request')}</p>
-                      </div>
+                    </div>
+
+                    <div className="space-y-3 pt-2">
                       <button
+                        type="button"
                         onClick={() => setIsModalOpen(true)}
-                        className="w-full bg-accent-indigo hover:bg-accent-indigo/90 text-white py-5 rounded-xl font-label-caps text-label-caps transition-all duration-300 shadow-lg shadow-accent-indigo/20 active:scale-[0.98] text-center"
+                        className="w-full bg-[#111110] hover:bg-[#2A2926] text-[#F7F5F0] py-4 text-[11px] uppercase tracking-[0.22em] transition-colors"
                       >
                         {t('detail_request_btn')}
                       </button>
+                      <p className="text-center text-xs text-[#6B6860]">{t('detail_included_services')}</p>
                     </div>
-                  )}
-                </div>
+                  </>
+                ) : (
+                  <div className="space-y-4 pt-2">
+                    <div className="bg-[#F7F5F0] p-6 border border-[#E5E1D8] text-center text-[#6B6860] text-xs uppercase tracking-[0.16em]">
+                      {t('detail_price_on_request')}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsModalOpen(true)}
+                      className="w-full bg-[#111110] hover:bg-[#2A2926] text-[#F7F5F0] py-4 text-[11px] uppercase tracking-[0.22em] transition-colors"
+                    >
+                      {t('detail_request_btn')}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Sticky Mobile Action (Mobile Only) */}
-        <div className="md:hidden fixed bottom-0 left-0 w-full p-4 glass-panel border-t border-border-subtle z-40">
+        {/* Sticky Mobile Action */}
+        <div className="md:hidden fixed bottom-0 left-0 w-full p-4 bg-[#F7F5F0]/95 backdrop-blur-md border-t border-[#E5E1D8] z-40">
           <button
+            type="button"
             onClick={() => setIsModalOpen(true)}
-            className="w-full bg-accent-indigo text-white py-4 rounded-xl font-label-caps text-label-caps shadow-lg shadow-accent-indigo/20"
+            className="w-full bg-[#111110] text-[#F7F5F0] py-3.5 text-[11px] uppercase tracking-[0.2em]"
           >
-            {parseFloat(content.price) > 0 
-              ? `${t('detail_request_btn')} (${monthlyRate ? formatNumber(monthlyRate) : '0'}€/${t('card_months')})`
+            {parseFloat(content.price) > 0
+              ? `${t('detail_request_btn')} (€${monthlyRate ? formatNumber(monthlyRate) : '0'}/${t('card_months')})`
               : t('detail_request_btn')}
           </button>
         </div>
 
         {/* Offer Request Modal */}
         {isModalOpen && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-50 flex items-center justify-center p-4">
-            <div className="glass-panel bg-surface max-w-md w-full p-8 rounded-3xl border border-border-subtle shadow-2xl relative">
+          <div className="fixed inset-0 bg-[#111110]/55 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-[#FFFFFF] max-w-md w-full p-8 sm:p-10 border border-[#E5E1D8] shadow-2xl relative">
               <button
+                type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="absolute top-6 right-6 w-8 h-8 flex items-center justify-center rounded-full bg-surface-container-low text-secondary hover:text-primary hover:bg-surface-container transition-all"
+                className="absolute top-6 right-6 text-[#6B6860] hover:text-[#111110] transition-colors"
+                aria-label="Kapat"
               >
-                <span className="material-symbols-outlined text-sm">close</span>
+                <span className="material-symbols-outlined text-xl">close</span>
               </button>
-              <h2 className="font-h2 text-h2 text-primary mb-2">{t('form_title')}</h2>
-              <p className="text-secondary text-sm mb-8">{t('form_desc')}</p>
+              <p className="text-[10px] uppercase tracking-[0.22em] text-[#8F754F] mb-2">
+                {t('detail_private_consulting')}
+              </p>
+              <h2 className="font-editorial text-3xl text-[#111110] mb-2">{t('form_title')}</h2>
+              <p className="text-[#6B6860] text-sm mb-8">{t('form_desc')}</p>
 
               <form onSubmit={handleRequest} className="space-y-5">
                 <div>
-                  <label className="block text-secondary font-label-caps text-label-caps mb-2 pl-1">{t('form_name')}</label>
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6B6860] mb-2">
+                    {t('form_name')}
+                  </label>
                   <input
                     type="text"
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full bg-surface-container-low border border-border-subtle rounded-xl px-4 py-3.5 text-primary focus:outline-none focus:border-accent-indigo transition-colors"
+                    className="w-full bg-[#F7F5F0] border border-[#E5E1D8] px-4 py-3 text-sm text-[#111110] focus:outline-none focus:border-[#111110] transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block text-secondary font-label-caps text-label-caps mb-2 pl-1">{t('form_email')}</label>
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6B6860] mb-2">
+                    {t('form_email')}
+                  </label>
                   <input
                     type="email"
                     required
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full bg-surface-container-low border border-border-subtle rounded-xl px-4 py-3.5 text-primary focus:outline-none focus:border-accent-indigo transition-colors"
+                    className="w-full bg-[#F7F5F0] border border-[#E5E1D8] px-4 py-3 text-sm text-[#111110] focus:outline-none focus:border-[#111110] transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block text-secondary font-label-caps text-label-caps mb-2 pl-1">{t('form_phone')}</label>
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6B6860] mb-2">
+                    {t('form_phone')}
+                  </label>
                   <input
                     type="tel"
                     required
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full bg-surface-container-low border border-border-subtle rounded-xl px-4 py-3.5 text-primary focus:outline-none focus:border-accent-indigo transition-colors"
+                    className="w-full bg-[#F7F5F0] border border-[#E5E1D8] px-4 py-3 text-sm text-[#111110] focus:outline-none focus:border-[#111110] transition-colors"
                   />
                 </div>
 
-                <div className="pt-6 flex gap-3">
+                <div className="pt-4 flex gap-3">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="flex-1 px-4 py-4 rounded-xl border border-border-subtle text-primary hover:bg-surface-container-low transition-colors font-label-caps text-label-caps"
+                    className="flex-1 px-4 py-3.5 border border-[#E5E1D8] text-[#111110] hover:bg-[#F7F5F0] transition-colors text-[11px] uppercase tracking-[0.18em]"
                   >
                     {t('form_cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="flex-1 bg-primary text-on-primary px-4 py-4 rounded-xl hover:bg-secondary transition-colors font-label-caps text-label-caps disabled:opacity-50"
+                    className="flex-1 bg-[#111110] text-[#F7F5F0] px-4 py-3.5 hover:bg-[#2A2926] transition-colors text-[11px] uppercase tracking-[0.18em] disabled:opacity-50"
                   >
                     {isSubmitting ? t('detail_sending') : t('form_submit')}
                   </button>

@@ -31,6 +31,8 @@ db.exec(`
     monthly_rate REAL,
     interest_rate REAL,
     term_months INTEGER,
+    min_term_months INTEGER DEFAULT 12,
+    max_term_months INTEGER DEFAULT 72,
     phone TEXT,
     features TEXT,
     images TEXT,
@@ -57,6 +59,28 @@ db.exec(`
     password_hash TEXT,
     created_at TEXT
   );
+
+  CREATE TABLE IF NOT EXISTS translations_cache (
+    source_hash TEXT NOT NULL,
+    target_lang TEXT NOT NULL,
+    source_text TEXT NOT NULL,
+    translated_text TEXT NOT NULL,
+    created_at TEXT,
+    PRIMARY KEY (source_hash, target_lang)
+  );
 `);
+
+// Mevcut veritabanı için güvenli sütun göçü (min/max taksit sayısı)
+try {
+  const columns = db.prepare('PRAGMA table_info(contents)').all().map(c => c.name);
+  if (!columns.includes('min_term_months')) {
+    db.exec('ALTER TABLE contents ADD COLUMN min_term_months INTEGER DEFAULT 12;');
+  }
+  if (!columns.includes('max_term_months')) {
+    db.exec('ALTER TABLE contents ADD COLUMN max_term_months INTEGER DEFAULT 72;');
+  }
+} catch (err) {
+  console.warn('Migration warning:', err.message);
+}
 
 export default db;

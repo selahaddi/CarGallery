@@ -71,8 +71,18 @@ else
 fi
 
 echo ""
-echo "[3/3] Web Uygulaması başlatılıyor..."
-echo "Uygulama: http://localhost:5173"
+echo "[3/4] Yönetim Paneli arka planda başlatılıyor (Port 5174)..."
+if command -v npm &> /dev/null; then
+    npm run panel &
+    PANEL_PID=$!
+    PIDS+=($PANEL_PID)
+    sleep 1
+fi
+
+echo ""
+echo "[4/4] Müşteri Web Uygulaması başlatılıyor..."
+echo "Müşteri Sitesi : http://localhost:5173"
+echo "Yönetim Paneli : http://localhost:5174"
 echo "Durdurmak için Ctrl+C basabilirsiniz."
 echo "=================================================="
 echo ""

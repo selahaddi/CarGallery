@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '../supabaseClient';
 import ContentCard from '../components/ContentCard';
 import { Loader2, Search } from 'lucide-react';
-import { useLanguage } from '../LanguageContext';
+import { useLanguage, useTranslatedContents } from '../LanguageContext';
 import ScrollVideoTest from '../components/ScrollVideoTest';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -10,13 +10,13 @@ export default function Home() {
   const [contents, setContents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState(null);
-  
-  // New States for SaaS features
+
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortOption, setSortOption] = useState('newest');
-  
-  const { t } = useLanguage();
+  const [sortOption, setSortOption] = useState('custom');
+
+  const { t, trText } = useLanguage();
+  const translatedContents = useTranslatedContents(contents);
 
   useEffect(() => {
     fetchContents();
@@ -29,11 +29,11 @@ export default function Home() {
       const { data, error } = await supabase
         .from('contents')
         .select('*')
-        .eq('status', true); // only fetch active items
+        .eq('status', true);
 
       if (error) {
         console.error('Veri çekme hatası:', error);
-        setFetchError(`Supabase Hatası (${error.code}): ${error.message}`);
+        setFetchError(`Hata (${error.code}): ${error.message}`);
       } else {
         setContents(data || []);
       }
@@ -45,186 +45,229 @@ export default function Home() {
     }
   };
 
-  // Filter and sort logic
-  const filteredContents = useMemo(() => {
-    let result = [...contents];
+  // Dynamic categories from actual DB vehicles (case-insensitive deduplicated & sorted)
+  const categories = useMemo(() => {
+    const map = new Map();
+    for (const c of contents) {
+      const raw = c.category?.trim();
+      if (!raw) continue;
+      const key = raw.toLocaleLowerCase('tr');
+      if (!map.has(key)) {
+        map.set(key, raw);
+      }
+    }
+    const sorted = Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'tr'));
+    return ['All', ...sorted];
+  }, [contents]);
 
-    // Filter by Category
+  const filteredContents = useMemo(() => {
+    let result = [...translatedContents];
+
     if (selectedCategory !== 'All') {
-      result = result.filter(item => 
-        item.category?.toLowerCase() === selectedCategory.toLowerCase()
+      const targetRaw = selectedCategory.trim().toLocaleLowerCase('tr');
+      const matchingIds = new Set(
+        contents
+          .filter((item) => item.category?.trim().toLocaleLowerCase('tr') === targetRaw)
+          .map((item) => item.id)
       );
+      result = result.filter((item) => matchingIds.has(item.id));
     }
 
-    // Filter by Search Term
     if (searchTerm.trim() !== '') {
       const lowerSearch = searchTerm.toLowerCase();
-      result = result.filter(item => 
-        item.title?.toLowerCase().includes(lowerSearch) ||
-        item.summary?.toLowerCase().includes(lowerSearch) ||
-        (item.tags && item.tags.some(tag => tag.toLowerCase().includes(lowerSearch)))
+      result = result.filter(
+        (item) =>
+          item.title?.toLowerCase().includes(lowerSearch) ||
+          item.summary?.toLowerCase().includes(lowerSearch) ||
+          item.category?.toLowerCase().includes(lowerSearch) ||
+          (item.tags && item.tags.some((tag) => tag.toLowerCase().includes(lowerSearch)))
       );
     }
 
-    // Sort
     result.sort((a, b) => {
-      // First sort by priority order if exists
-      const orderA = a.sort_order ?? 999999;
-      const orderB = b.sort_order ?? 999999;
-      
-      if (orderA !== orderB) {
-        return orderA - orderB;
-      }
-
-      // Then by selected sort option
-      if (sortOption === 'newest') {
+      if (sortOption === 'custom') {
+        const orderA = a.sort_order ?? 999999;
+        const orderB = b.sort_order ?? 999999;
+        if (orderA !== orderB) return orderA - orderB;
         return new Date(b.created_at) - new Date(a.created_at);
-      } else if (sortOption === 'oldest') {
-        return new Date(a.created_at) - new Date(b.created_at);
-      } else if (sortOption === 'az') {
-        return (a.title || '').localeCompare(b.title || '');
-      } else if (sortOption === 'za') {
-        return (b.title || '').localeCompare(a.title || '');
       }
+      if (sortOption === 'price_desc') return (b.price || 0) - (a.price || 0);
+      if (sortOption === 'price_asc') return (a.price || 0) - (b.price || 0);
+      if (sortOption === 'newest') return new Date(b.created_at) - new Date(a.created_at);
+      if (sortOption === 'az') return (a.title || '').localeCompare(b.title || '');
       return 0;
     });
 
     return result;
-  }, [contents, selectedCategory, searchTerm, sortOption]);
-
-  const categories = ['All', 'SUV', 'Sedan', 'Electric', 'Performance'];
+  }, [contents, translatedContents, selectedCategory, searchTerm, sortOption]);
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen pt-20">
-        <Loader2 className="w-12 h-12 animate-spin text-primary mb-4" />
-        <p className="text-secondary font-medium">{t('loading_vehicles')}</p>
+      <div className="flex flex-col items-center justify-center min-h-screen bg-[#F7F5F0]">
+        <Loader2 className="w-7 h-7 animate-spin text-[#111110] mb-4" />
+        <p className="text-xs uppercase tracking-[0.2em] text-[#6B6860]">{t('loading_vehicles')}</p>
       </div>
     );
   }
 
   if (fetchError) {
     return (
-      <div className="max-w-container-max mx-auto px-gutter pt-32 pb-20">
-        <div className="bg-error-container/20 border border-error p-6 rounded-xl shadow-sm">
-          <h3 className="text-error font-bold text-lg mb-2">{t('supabase_failed')}</h3>
-          <p className="text-error/80 font-mono text-sm break-all">{fetchError}</p>
+      <div className="max-w-7xl mx-auto px-6 md:px-10 pt-36 pb-20">
+        <div className="bg-white border border-[#E5E1D8] p-8">
+          <h3 className="text-[#111110] font-medium text-base mb-2">{t('supabase_failed')}</h3>
+          <p className="text-[#6B6860] font-mono text-xs break-all">{fetchError}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <>
+    <div className="bg-[#F7F5F0] text-[#111110]">
       <ScrollVideoTest />
-      <div className="orb orb-1"></div>
-      <div className="orb orb-2"></div>
-      <div className="pt-nav-height min-h-screen">
-        <div className="rail-system min-h-screen">
-          <div className="rail-vertical"></div>
 
-          <div className="px-gutter max-w-container-max mx-auto py-20 relative z-10">
-            <header className="mb-16">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-low border border-border-subtle mb-6">
-                <span className="w-2 h-2 rounded-full bg-accent-emerald animate-pulse"></span>
-                <span className="font-label-caps text-label-caps text-secondary uppercase">{t('showroom_subtitle')}</span>
-              </div>
-              <h1 className="font-h1-mobile md:font-h1 text-h1-mobile md:text-h1 text-primary max-w-4xl mb-6 leading-none">
-                {t('showroom_title_part1')} <br/><span className="text-secondary">{t('showroom_title_part2')}</span>
-              </h1>
-              <p className="font-body-lg text-body-lg text-secondary max-w-2xl mb-10">
-                {t('showroom_desc')}
-              </p>
-            </header>
+      <section id="showroom-collection" className="scroll-mt-16 max-w-7xl mx-auto px-6 md:px-10 pt-24 md:pt-32 pb-24">
+        {/* Editorial Showroom Header */}
+        <header className="mb-16 md:mb-20 border-b border-[#E5E1D8] pb-12 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.24em] text-[#8F754F] font-medium mb-4">
+              {t('showroom_subtitle')}
+            </p>
+            <h1 className="font-editorial text-5xl sm:text-6xl md:text-7xl font-normal text-[#111110] leading-[1.03] tracking-[-0.02em] max-w-3xl">
+              {t('showroom_title_part1')}{' '}
+              <span className="italic text-[#6B6860]">{t('showroom_title_part2')}</span>
+            </h1>
+          </div>
+          <div className="lg:max-w-sm space-y-4">
+            <p className="text-sm md:text-[15px] text-[#6B6860] leading-relaxed">
+              {t('showroom_desc')}
+            </p>
+            <p className="text-[11px] uppercase tracking-[0.18em] text-[#111110] tabular-nums">
+              {filteredContents.length} {t('vehicles_available_suffix')}
+            </p>
+          </div>
+        </header>
 
-            {/* Advanced Filters & Search */}
-            <div className="glass-panel p-6 rounded-2xl mb-12 flex flex-col xl:flex-row gap-6 justify-between items-center z-20 relative">
-              
-              <div className="flex flex-col sm:flex-row gap-4 w-full xl:w-auto">
-                <div className="relative w-full sm:w-64">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Search className="h-5 w-5 text-secondary" />
-                  </div>
-                  <input
-                    type="text"
-                    className="block w-full pl-10 pr-3 py-2 border border-border-subtle rounded-xl leading-5 bg-surface-container-low text-primary placeholder-secondary focus:outline-none focus:ring-2 focus:ring-accent-emerald focus:border-accent-emerald transition-colors"
-                    placeholder="Search vehicles..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                </div>
-                
-                <div className="flex gap-2 overflow-x-auto pb-2 sm:pb-0 scrollbar-hide">
-                  {categories.map((cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => setSelectedCategory(cat)}
-                      className={`px-6 py-2 rounded-xl font-label-caps text-label-caps transition-colors whitespace-nowrap border ${
-                        selectedCategory === cat 
-                          ? 'bg-primary text-on-primary border-primary' 
-                          : 'bg-surface-container-low text-secondary border-border-subtle hover:bg-surface-container'
-                      }`}
-                    >
-                      {cat === 'All' ? t('all_vehicles') : cat}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 w-full xl:w-auto justify-end">
-                <span className="font-label-caps text-label-caps text-secondary uppercase">{t('sort_by')}</span>
-                <select 
-                  className="bg-surface-container-low border border-border-subtle rounded-xl px-4 py-2 font-label-caps text-label-caps text-primary outline-none focus:ring-2 focus:ring-accent-emerald"
-                  value={sortOption}
-                  onChange={(e) => setSortOption(e.target.value)}
+        {/* Whisper-Quiet Editorial Filter Bar */}
+        <div className="mb-14 space-y-5 border-b border-[#E5E1D8] pb-6">
+          {/* Dynamic Category Underline Tabs (wraps cleanly so nothing gets clipped) */}
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            {categories.map((cat) => {
+              const active = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`text-[11px] uppercase tracking-[0.16em] pb-1.5 whitespace-nowrap transition-colors border-b ${
+                    active
+                      ? 'text-[#111110] border-[#111110] font-medium'
+                      : 'text-[#6B6860] border-transparent hover:text-[#111110]'
+                  }`}
                 >
-                  <option value="newest">En Yeni (Newest)</option>
-                  <option value="oldest">En Eski (Oldest)</option>
-                  <option value="az">A-Z</option>
-                  <option value="za">Z-A</option>
-                </select>
-              </div>
+                  {cat === 'All' ? t('all_vehicles') : trText(cat)}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Minimal Search & Sort Row */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-4 pt-3 border-t border-[#E5E1D8]/60">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-[#6B6860] absolute left-0 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder={t('search_models_placeholder')}
+                className="w-full sm:w-60 bg-transparent border-b border-[#D8D3C8] focus:border-[#111110] pl-6 pr-2 py-1.5 text-xs text-[#111110] placeholder:text-[#6B6860]/70 focus:outline-none transition-colors"
+              />
             </div>
 
-            {filteredContents.length === 0 ? (
-              <motion.div 
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="glass-panel rounded-2xl p-16 text-center mt-12 flex flex-col items-center justify-center gap-4"
-              >
-                <Search className="w-12 h-12 text-secondary/50" />
-                <p className="text-secondary text-lg font-label-caps uppercase">Arama kriterlerine uygun araç bulunamadı.</p>
-                <button 
-                  onClick={() => { setSearchTerm(''); setSelectedCategory('All'); }}
-                  className="text-accent-emerald hover:underline font-medium"
-                >
-                  Filtreleri Temizle
-                </button>
-              </motion.div>
-            ) : (
-              <motion.div 
-                layout
-                className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8"
-              >
-                <AnimatePresence>
-                  {filteredContents.map((content) => (
-                    <motion.div
-                      key={content.id}
-                      layout
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.9 }}
-                      transition={{ duration: 0.3 }}
-                    >
-                      <ContentCard content={content} />
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
-              </motion.div>
-            )}
+            <select
+              aria-label={t('sort_by')}
+              value={sortOption}
+              onChange={(e) => setSortOption(e.target.value)}
+              className="bg-transparent border-b border-[#D8D3C8] focus:border-[#111110] py-1.5 pr-4 text-[11px] uppercase tracking-[0.14em] text-[#111110] focus:outline-none cursor-pointer"
+            >
+              <option value="custom">{t('sort_curation')}</option>
+              <option value="price_desc">{t('sort_price_desc')}</option>
+              <option value="price_asc">{t('sort_price_asc')}</option>
+              <option value="newest">{t('sort_newest_short')}</option>
+              <option value="az">{t('sort_az')}</option>
+            </select>
           </div>
         </div>
-      </div>
-    </>
+
+        {/* Collection Grid */}
+        {filteredContents.length === 0 ? (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="py-24 text-center border border-[#E5E1D8] bg-white/60 space-y-4"
+          >
+            <p className="font-editorial text-3xl text-[#111110]">
+              {t('no_matching_vehicles')}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                setSelectedCategory('All');
+              }}
+              className="text-xs uppercase tracking-[0.18em] text-[#8F754F] border-b border-[#8F754F] pb-1 hover:text-[#111110] hover:border-[#111110] transition-colors"
+            >
+              {t('clear_filters')}
+            </button>
+          </motion.div>
+        ) : (
+          <motion.div
+            layout
+            className="grid grid-cols-1 md:grid-cols-2 gap-x-10 lg:gap-x-12 gap-y-14 lg:gap-y-16"
+          >
+            <AnimatePresence>
+              {filteredContents.map((content) => (
+                <motion.div
+                  key={content.id}
+                  layout
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 12 }}
+                  transition={{ duration: 0.35 }}
+                >
+                  <ContentCard content={content} />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </motion.div>
+        )}
+
+        {/* Quiet Luxury Atelier Standards Strip */}
+        <section className="mt-28 pt-16 border-t border-[#E5E1D8]">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-12">
+            <div className="space-y-3">
+              <p className="text-[11px] uppercase tracking-[0.2em] text-[#8F754F]">{t('atelier_1_label')}</p>
+              <h2 className="font-editorial text-2xl text-[#111110]">{t('atelier_1_title')}</h2>
+              <p className="text-sm text-[#6B6860] leading-relaxed">
+                {t('atelier_1_desc')}
+              </p>
+            </div>
+            <div className="space-y-3">
+              <p className="text-[11px] uppercase tracking-[0.2em] text-[#8F754F]">{t('atelier_2_label')}</p>
+              <h2 className="font-editorial text-2xl text-[#111110]">{t('atelier_2_title')}</h2>
+              <p className="text-sm text-[#6B6860] leading-relaxed">
+                {t('atelier_2_desc')}
+              </p>
+            </div>
+            <div className="space-y-3">
+              <p className="text-[11px] uppercase tracking-[0.2em] text-[#8F754F]">{t('atelier_3_label')}</p>
+              <h2 className="font-editorial text-2xl text-[#111110]">{t('atelier_3_title')}</h2>
+              <p className="text-sm text-[#6B6860] leading-relaxed">
+                {t('atelier_3_desc')}
+              </p>
+            </div>
+          </div>
+        </section>
+      </section>
+    </div>
   );
 }

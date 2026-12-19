@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import multer from 'multer';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 import PDFDocument from 'pdfkit';
 import db from './db.js';
 
@@ -214,12 +215,12 @@ app.post('/api/contents', (req, res) => {
       INSERT INTO contents (
         title, slug, summary, body, image_url, category, status,
         tags, created_at, year, mileage, price, down_payment,
-        monthly_rate, interest_rate, term_months, phone, features,
+        monthly_rate, interest_rate, term_months, min_term_months, max_term_months, phone, features,
         images, sort_order
       ) VALUES (
         @title, @slug, @summary, @body, @image_url, @category, @status,
         @tags, @created_at, @year, @mileage, @price, @down_payment,
-        @monthly_rate, @interest_rate, @term_months, @phone, @features,
+        @monthly_rate, @interest_rate, @term_months, @min_term_months, @max_term_months, @phone, @features,
         @images, @sort_order
       )
     `);
@@ -241,6 +242,8 @@ app.post('/api/contents', (req, res) => {
       monthly_rate: body.monthly_rate || null,
       interest_rate: body.interest_rate || null,
       term_months: body.term_months || null,
+      min_term_months: body.min_term_months ?? 12,
+      max_term_months: body.max_term_months ?? 72,
       phone: body.phone || '',
       features: typeof body.features === 'object' ? JSON.stringify(body.features) : (body.features || '[]'),
       images: typeof body.images === 'object' ? JSON.stringify(body.images) : (body.images || '[]'),
@@ -282,6 +285,8 @@ app.put('/api/contents/:id', (req, res) => {
         monthly_rate = @monthly_rate,
         interest_rate = @interest_rate,
         term_months = @term_months,
+        min_term_months = @min_term_months,
+        max_term_months = @max_term_months,
         phone = @phone,
         features = @features,
         images = @images,
@@ -306,6 +311,8 @@ app.put('/api/contents/:id', (req, res) => {
       monthly_rate: body.monthly_rate !== undefined ? body.monthly_rate : existing.monthly_rate,
       interest_rate: body.interest_rate !== undefined ? body.interest_rate : existing.interest_rate,
       term_months: body.term_months !== undefined ? body.term_months : existing.term_months,
+      min_term_months: body.min_term_months !== undefined ? body.min_term_months : (existing.min_term_months ?? 12),
+      max_term_months: body.max_term_months !== undefined ? body.max_term_months : (existing.max_term_months ?? 72),
       phone: body.phone !== undefined ? body.phone : existing.phone,
       features: body.features !== undefined ? (typeof body.features === 'object' ? JSON.stringify(body.features) : body.features) : existing.features,
       images: body.images !== undefined ? (typeof body.images === 'object' ? JSON.stringify(body.images) : body.images) : existing.images,
@@ -475,6 +482,133 @@ app.post('/api/generate-offer', (req, res) => {
     });
   } catch (err) {
     console.error('Generate offer error:', err);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// ==========================================
+// 6. OTOMATİK ÇEVİRİ (SQLite Önbellekli)
+// ==========================================
+function hashSourceText(text) {
+  return crypto.createHash('sha1').update(text).digest('hex');
+}
+
+function splitTextForTranslation(text, maxLen = 400) {
+  if (text.length <= maxLen) return [text];
+  const chunks = [];
+  const paragraphs = text.split(/\n/);
+  for (let pIdx = 0; pIdx < paragraphs.length; pIdx++) {
+    const p = paragraphs[pIdx];
+    if (p.length <= maxLen) {
+      chunks.push(p);
+    } else {
+      const sentences = p.match(/[^.!?]+[.!?]*\s*/g) || [p];
+      let current = '';
+      for (const s of sentences) {
+        if ((current + s).length > maxLen && current) {
+          chunks.push(current.trim());
+          current = s;
+        } else {
+          current += s;
+        }
+      }
+      if (current.trim()) chunks.push(current.trim());
+    }
+    if (pIdx < paragraphs.length - 1) chunks.push('\n');
+  }
+  return chunks;
+}
+
+async function fetchMyMemoryTranslation(text, targetLang) {
+  const trimmed = text.trim();
+  if (!trimmed) return text;
+  const chunks = splitTextForTranslation(text, 400);
+  const translatedChunks = [];
+  for (const chunk of chunks) {
+    if (chunk === '\n' || !chunk.trim()) {
+      translatedChunks.push(chunk);
+      continue;
+    }
+    try {
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=tr|${encodeURIComponent(targetLang)}`;
+      const resp = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!resp.ok) {
+        translatedChunks.push(chunk);
+        continue;
+      }
+      const data = await resp.json();
+      const candidate = data?.responseData?.translatedText;
+      if (candidate && !candidate.includes('MYMEMORY WARNING') && !candidate.includes('PLEASE SELECT TWO DISTINCT LANGUAGES')) {
+        translatedChunks.push(candidate);
+      } else {
+        translatedChunks.push(chunk);
+      }
+    } catch {
+      translatedChunks.push(chunk);
+    }
+  }
+  return translatedChunks.join(' ').replace(/ \n /g, '\n').replace(/\n /g, '\n').replace(/ \n/g, '\n').trim();
+}
+
+const getCachedStmt = db.prepare('SELECT translated_text FROM translations_cache WHERE source_hash = ? AND target_lang = ?');
+const upsertCachedStmt = db.prepare(`
+  INSERT OR REPLACE INTO translations_cache (source_hash, target_lang, source_text, translated_text, created_at)
+  VALUES (?, ?, ?, ?, ?)
+`);
+
+app.post('/api/translate', async (req, res) => {
+  try {
+    const { targetLang, texts } = req.body || {};
+    if (!targetLang || !['en', 'de', 'tr'].includes(targetLang)) {
+      return res.status(400).json({ error: 'Geçersiz hedef dil.' });
+    }
+    if (!Array.isArray(texts)) {
+      return res.status(400).json({ error: 'texts dizisi gereklidir.' });
+    }
+
+    const unique = Array.from(
+      new Set(
+        texts
+          .filter((t) => typeof t === 'string' && t.trim().length > 0)
+          .map((t) => t.trim())
+      )
+    );
+
+    const translations = {};
+    if (targetLang === 'tr' || unique.length === 0) {
+      for (const txt of unique) translations[txt] = txt;
+      return res.json({ translations });
+    }
+
+    const missing = [];
+    for (const txt of unique) {
+      const hash = hashSourceText(txt);
+      const cached = getCachedStmt.get(hash, targetLang);
+      if (cached) {
+        translations[txt] = cached.translated_text;
+      } else {
+        missing.push({ text: txt, hash });
+      }
+    }
+
+    // Translate uncached texts with small concurrency and cache in SQLite
+    const concurrency = 4;
+    for (let i = 0; i < missing.length; i += concurrency) {
+      const slice = missing.slice(i, i + concurrency);
+      await Promise.all(
+        slice.map(async ({ text, hash }) => {
+          const translated = await fetchMyMemoryTranslation(text, targetLang);
+          translations[text] = translated;
+          if (translated && translated !== text) {
+            upsertCachedStmt.run(hash, targetLang, text, translated, new Date().toISOString());
+          }
+        })
+      );
+    }
+
+    return res.json({ translations });
+  } catch (err) {
+    console.error('Translate error:', err);
     return res.status(500).json({ error: err.message });
   }
 });
