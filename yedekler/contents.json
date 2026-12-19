@@ -1,41 +1,40 @@
 [
   {
-    "id": 8,
-    "title": "Porsche 911 Turbo S",
-    "slug": "porsche-911-turbo-s",
-    "summary": "650 PS güç ve 0-100 km/s sadece 2.7 saniye. Kusursuz aerodinamik tasarıma sahip, hatasız garaj arabası.",
-    "body": "Araç tamamen yetkili servis bakımlı olup nokta hatasızdır. Sport Chrono Paketi, Porsche Seramik Kompozit Frenler (PCCB) ve Burmester High-End Surround ses sistemi ile donatılmıştır. Seramik kaplaması yeni yapılmış olup, sürekli kapalı garajda muhafaza edilmektedir. ",
-    "image_url": "/uploads/car-8-porsche-911.jpg",
-    "category": "Lüks Spor",
+    "id": 15,
+    "title": "Mercedes-Benz S 580 4MATIC",
+    "slug": "mercedes-benz-s-580-4matic",
+    "summary": "Lüksün ve teknolojinin zirvesi. S-Serisi konforu, 503 beygirlik güçlü V8 motor ve üstün sürüş asistanlarıyla yeniden tanımlanıyor.",
+    "body": "Aracımız \"Obsidian Siyah\" renginde olup, içi \"Macchiato Bej\" Nappa deridir. Arka koltuk konfor paketi, arka camlarda perdeler, Burmester 4D High-End ses sistemi ve artırılmış gerçeklikli Head-Up Display bulunmaktadır. Şoförlü olarak uzun yolda kullanılmış, tüm bakımları yetkili servisinde aksatılmadan yapılmıştır. Kozmetik olarak kusursuzdur.",
+    "image_url": " /uploads/car-15-gallery-1.jpg",
+    "category": "Lüks Sedan",
     "status": true,
-    "tags": [
-      "porsche",
-      "911",
-      "turbo s",
-      "spor",
-      "lüks",
-      "performans"
-    ],
-    "created_at": "2026-05-23T14:52:24.470682+00:00",
+    "tags": [],
+    "created_at": "2026-05-23T17:13:26.668484+00:00",
     "year": 2024,
-    "mileage": 3200,
-    "price": 285000,
-    "down_payment": 85000,
-    "monthly_rate": 4650,
-    "interest_rate": 1.89,
-    "term_months": 48,
+    "mileage": 14999,
+    "price": 185000,
+    "down_payment": 55000,
+    "monthly_rate": 6000,
+    "interest_rate": 2.3,
+    "term_months": 24,
     "phone": "015737641145",
     "features": [
-      "Karbon Seramik Fren",
-      "Sport Chrono",
-      "Burmester Ses Sistemi",
-      "Karbon İç Trim",
-      "Koltuk Soğutma"
+      "Burmester 4D Ses",
+      "Arka Koltuk Konfor Paketi",
+      "AR Head-Up Display",
+      "Masajlı Koltuklar",
+      "Arka Aks Yönlendirme"
     ],
     "images": [
-      "/uploads/car-8-porsche-911.jpg"
+      "/uploads/car-15-gallery-1.jpg",
+      "/uploads/car-15-gallery-2.jpg",
+      "/uploads/car-15-gallery-3.jpg",
+      "/uploads/car-15-gallery-4.jpg",
+      "/uploads/car-15-gallery-5.jpg"
     ],
-    "sort_order": 6
+    "sort_order": 0,
+    "min_term_months": 12,
+    "max_term_months": 24
   },
   {
     "id": 9,
@@ -72,9 +71,218 @@
       "Arka Eğlence Sistemi"
     ],
     "images": [
-      "/uploads/car-9-mercedes-g63.jpg"
+      "/uploads/car-9-mercedes-g63.jpg",
+      "/uploads/car-9-gallery-1.jpg",
+      "/uploads/car-9-gallery-2.jpg",
+      "/uploads/car-9-gallery-3.jpg",
+      "/uploads/car-9-gallery-4.jpg",
+      "/uploads/car-9-gallery-5.jpg"
     ],
-    "sort_order": 1
+    "sort_order": 1,
+    "min_term_months": 12,
+    "max_term_months": 72
+  },
+  {
+    "id": 18,
+    "title": "Bentley continnental GT Speed",
+    "slug": "Bentley-continental-gt-speed",
+    "summary": "659 beydirlik devasa W12 motoruyla .....",
+    "body": "Bentley continental GT Speed markanın bugüne kadar ürettiği en dinamik yol otomobilidir. .....",
+    "image_url": "/uploads/car-18-gallery-1.jpg",
+    "category": "Ultra Lüks Coupe",
+    "status": true,
+    "tags": [
+      "Bentley",
+      "continental",
+      "GT Speed",
+      "Coupe",
+      "W12"
+    ],
+    "created_at": "2026-07-16T08:41:28.661934+00:00",
+    "year": 2024,
+    "mileage": 1200,
+    "price": 365000,
+    "down_payment": 115000,
+    "monthly_rate": 5250,
+    "interest_rate": 2.99,
+    "term_months": 48,
+    "phone": "05321256897",
+    "features": [
+      "naim ses sistemi",
+      "mullınner sürüş spesifikasyonu",
+      "karbon seramik frenler"
+    ],
+    "images": [
+      "/uploads/car-18-gallery-1.jpg",
+      "/uploads/car-18-gallery-3.jpg",
+      "/uploads/car-18-gallery-4.jpg",
+      "/uploads/car-18-gallery-5.jpg",
+      "/uploads/car-18-gallery-6.jpg"
+    ],
+    "sort_order": 2,
+    "min_term_months": 12,
+    "max_term_months": 72
+  },
+  {
+    "id": 16,
+    "title": "Mercedes-AMG SL 63",
+    "slug": "mercedes-amg-sl-63",
+    "summary": "585 beygirlik V8 biturbo motor ve 4MATIC+ dört çeker sistemiyle saf üstü açık sürüş keyfi.",
+    "body": "Metal tavan yerine geleneksel kumaş tenteye dönüş yapan yeni nesil aerodinamik SL serisi. Araç \"Manufaktur Alp Grisi\" rengindedir. İçi kırmızı/siyah Nappa deridir. AMG Aerodinamik paketi, arka aks yönlendirme ve Burmester surround ses sistemi mevcuttur. Nokta hatasız ve yetkili bayi çıkışlıdır.",
+    "image_url": "/uploads/car-16-mercedes-sl63.jpg",
+    "category": "Cabriolet / Roadster",
+    "status": true,
+    "tags": [],
+    "created_at": "2026-06-02T07:29:10.120601+00:00",
+    "year": 2024,
+    "mileage": 3500,
+    "price": 235000,
+    "down_payment": 70000,
+    "monthly_rate": 3950,
+    "interest_rate": 1.89,
+    "term_months": 48,
+    "phone": "015737641145",
+    "features": [
+      "mercedes",
+      "amg",
+      "sl63",
+      "cabrio",
+      "roadster",
+      "v8",
+      "spor"
+    ],
+    "images": [
+      "/uploads/car-16-mercedes-sl63.jpg",
+      "/uploads/car-16-gallery-1.jpg",
+      "/uploads/car-16-gallery-2.jpg",
+      "/uploads/car-16-gallery-3.jpg",
+      "/uploads/car-16-gallery-4.jpg",
+      "/uploads/car-16-gallery-5.jpg"
+    ],
+    "sort_order": 3,
+    "min_term_months": 12,
+    "max_term_months": 72
+  },
+  {
+    "id": 14,
+    "title": "Aston Martin DBX",
+    "slug": "aston-martin-dbx",
+    "summary": "İngiliz asaletini sportif ruhla birleştiren, 550 beygirlik V8 motoruyla sınırları aşan ilk Aston Martin SUV modeli.",
+    "body": "Araç özel sipariş \"Xenon Grey\" dış renge ve \"Oxford Tan\" tam deri iç döşemeye sahiptir. Panoramik cam tavan, ısıtmalı/soğutmalı koltuklar ve Aston Martin premium ses sistemi mevcuttur. Yetkili servis bakımlı olup hiçbir kazası, boyası veya tramer kaydı bulunmamaktadır. Kapalı garajda özenle muhafaza edilmiştir.",
+    "image_url": "/uploads/car-14-gallery-1.jpg",
+    "category": "Lüks SUV",
+    "status": true,
+    "tags": [],
+    "created_at": "2026-05-23T17:10:01.177257+00:00",
+    "year": 2024,
+    "mileage": 6500,
+    "price": 265000,
+    "down_payment": 80000,
+    "monthly_rate": 4250,
+    "interest_rate": 1.89,
+    "term_months": 48,
+    "phone": "015737641145",
+    "features": [
+      "Panoramik Tavan",
+      "Premium Ses Sistemi",
+      "Oxford Deri",
+      "360 Kamera",
+      "Kör Nokta Asistanı"
+    ],
+    "images": [
+      "/uploads/car-14-gallery-1.jpg",
+      "/uploads/car-14-gallery-2.jpg",
+      "/uploads/car-14-gallery-3.jpg",
+      "/uploads/car-14-gallery-4.jpg",
+      "/uploads/car-14-gallery-5.jpg"
+    ],
+    "sort_order": 4,
+    "min_term_months": 12,
+    "max_term_months": 72
+  },
+  {
+    "id": 17,
+    "title": "Mercedes-Maybach GLS 600 4MATIC",
+    "slug": "mercedes-maybach-gls-600",
+    "summary": "Birinci sınıf uçak kabini konforunu SUV pratikliğiyle sunan, V8 motora sahip Maybach şaheseri.\n",
+    "body": "Çift renk dış boya ve özel Maybach krom ızgarasıyla benzersiz bir görünüm. İç mekanda masaj özellikli, ikinci sırada opsiyonel olarak sunulan tam yatar arka \"Captain\" koltuklar, şampanya kadehi tutucuları ve buzdolabı bulunmaktadır. 48V hafif hibrit sistemle desteklenen EQ Boost teknolojisine sahiptir. Sadece şoförlü kullanılmış, tamamen hatasızdır.",
+    "image_url": "/uploads/car-17-gallery-4.jpg",
+    "category": "Ultra Lüks SUV",
+    "status": true,
+    "tags": [],
+    "created_at": "2026-06-02T07:33:02.816743+00:00",
+    "year": 2024,
+    "mileage": 6000,
+    "price": 295000,
+    "down_payment": 90000,
+    "monthly_rate": 4950,
+    "interest_rate": 1.95,
+    "term_months": 48,
+    "phone": null,
+    "features": [
+      "mercedes",
+      "maybach",
+      "gls600",
+      "suv",
+      "ultra lüks",
+      "v8",
+      "vip"
+    ],
+    "images": [
+      "/uploads/car-17-gallery-1.jpg",
+      "/uploads/car-17-gallery-2.jpg",
+      "/uploads/car-17-gallery-3.jpg",
+      "/uploads/car-17-gallery-4.jpg",
+      "/uploads/car-17-gallery-5.jpg"
+    ],
+    "sort_order": 5,
+    "min_term_months": 12,
+    "max_term_months": 72
+  },
+  {
+    "id": 8,
+    "title": "Porsche 911 Turbo S",
+    "slug": "porsche-911-turbo-s",
+    "summary": "650 PS güç ve 0-100 km/s sadece 2.7 saniye. Kusursuz aerodinamik tasarıma sahip, hatasız garaj arabası.",
+    "body": "Araç tamamen yetkili servis bakımlı olup nokta hatasızdır. Sport Chrono Paketi, Porsche Seramik Kompozit Frenler (PCCB) ve Burmester High-End Surround ses sistemi ile donatılmıştır. Seramik kaplaması yeni yapılmış olup, sürekli kapalı garajda muhafaza edilmektedir. ",
+    "image_url": "/uploads/car-8-porsche-911.jpg",
+    "category": "Lüks Spor",
+    "status": true,
+    "tags": [
+      "porsche",
+      "911",
+      "turbo s",
+      "spor",
+      "lüks",
+      "performans"
+    ],
+    "created_at": "2026-05-23T14:52:24.470682+00:00",
+    "year": 2024,
+    "mileage": 3200,
+    "price": 285000,
+    "down_payment": 85000,
+    "monthly_rate": 4650,
+    "interest_rate": 1.89,
+    "term_months": 48,
+    "phone": "015737641145",
+    "features": [
+      "Karbon Seramik Fren",
+      "Sport Chrono",
+      "Burmester Ses Sistemi",
+      "Karbon İç Trim",
+      "Koltuk Soğutma"
+    ],
+    "images": [
+      "/uploads/car-8-porsche-911.jpg",
+      "/uploads/car-8-gallery-1.jpg",
+      "/uploads/car-8-gallery-2.jpg",
+      "/uploads/car-8-gallery-3.jpg",
+      "/uploads/car-8-gallery-4.jpg",
+      "/uploads/car-8-gallery-5.jpg"
+    ],
+    "sort_order": 6,
+    "min_term_months": 12,
+    "max_term_months": 72
   },
   {
     "id": 10,
@@ -82,7 +290,7 @@
     "slug": "audi-rs7-sportback",
     "summary": "600 PS V8 motorun kükreyişi ile zarif sedan konforu bir arada. Dinamik tasarımıyla dikkat çeken Quattro performans canavarı.",
     "body": "Araç RS Dinamik Paket Plus donanımına sahiptir. İç mekanda RS logolu Valcona deri spor koltuklar, Alcantara tavan döşemesi ve karbon fiber detaylar kullanılmıştır. Bang & Olufsen 3D Advanced Ses Sistemi, Lazer Matrix LED farlar ve vakumlu kapılar mevcuttur. İlk sahibinden, hatasız ve çiziksizdir.",
-    "image_url": "/uploads/car-10-audi-rs7.jpg",
+    "image_url": "/uploads/car-10-gallery-1.jpg",
     "category": "Spor Sedan",
     "status": true,
     "tags": [
@@ -111,47 +319,16 @@
       "Vakumlu Kapılar"
     ],
     "images": [
-      "/uploads/car-10-audi-rs7.jpg"
+      "/uploads/car-10-audi-rs7.jpg",
+      "/uploads/car-10-gallery-1.jpg",
+      "/uploads/car-10-gallery-2.jpg",
+      "/uploads/car-10-gallery-3.jpg",
+      "/uploads/car-10-gallery-4.jpg",
+      "/uploads/car-10-gallery-5.jpg"
     ],
-    "sort_order": 7
-  },
-  {
-    "id": 11,
-    "title": "Bentley Continental GT V8",
-    "slug": "bentley-continental-gt-v8",
-    "summary": "İngiliz zarafeti ve üstün mühendisliğin buluştuğu nokta. 542 beygirlik V8 motoruyla eşsiz bir Grand Tourer deneyimi.",
-    "body": "Araç Mulliner sürüş spesifikasyonuna sahip, özel sipariş bir modeldir. İç mekanda çift tonlu özel deri döşeme, el işçiliği ahşap kaplamalar ve Naim for Bentley yüksek sadakatli ses sistemi bulunmaktadır. İkonik Bentley Dönen Ekran (Rotating Display) ve tam kapsamlı sürücü asistan paketleri mevcuttur. Tamamen kapalı garajda muhafaza edilmiş olup, adeta showroom kondisyonundadır.",
-    "image_url": "/uploads/car-11-bentley-gt.jpg",
-    "category": "Ultra Lüks",
-    "status": true,
-    "tags": [
-      "bentley",
-      "continental gt",
-      "lüks",
-      "coupe",
-      "v8",
-      "grand tourer"
-    ],
-    "created_at": "2026-05-23T15:29:03.005837+00:00",
-    "year": 2023,
-    "mileage": 4500,
-    "price": 245000,
-    "down_payment": 75000,
-    "monthly_rate": 4100,
-    "interest_rate": 1.9,
-    "term_months": 48,
-    "phone": "015737641145",
-    "features": [
-      "Mulliner Paket",
-      "Bentley Dönen Ekran",
-      "Naim Ses Sistemi",
-      "Masajlı Koltuklar",
-      "Gece Görüş Asistanı"
-    ],
-    "images": [
-      "/uploads/car-11-bentley-gt.jpg"
-    ],
-    "sort_order": 9
+    "sort_order": 7,
+    "min_term_months": 12,
+    "max_term_months": 72
   },
   {
     "id": 12,
@@ -159,7 +336,7 @@
     "slug": "lamborghini-urus-performante",
     "summary": "Dünyanın ilk Süper SUV'u. 666 beygir güç üreten V8 çift turbolu motor ile yarış pisti ruhunu günlük hayata taşıyor.",
     "body": "Araç göz alıcı Giallo Inti (Sarı) renginde olup, tam karbon fiber dış paket ile donatılmıştır. İç mekanda Nero Ade (Siyah) Alcantara ve sarı dikiş detayları hakimdir. Gelişmiş 3D Bang & Olufsen ses sistemi, panoramik cam tavan ve Akrapovic titanyum egzoz sistemi bulunmaktadır. Araç tamamen şeffaf PPF kaplıdır, en ufak bir taş izi veya çizik dahi yoktur.",
-    "image_url": "/uploads/car-12-lamborghini-urus.jpg",
+    "image_url": "/uploads/car-12-gallery-1.jpg",
     "category": "Süper SUV",
     "status": true,
     "tags": [
@@ -188,9 +365,60 @@
       "Panoramik Tavan"
     ],
     "images": [
-      "/uploads/car-12-lamborghini-urus.jpg"
+      "/uploads/car-12-gallery-1.jpg",
+      "/uploads/car-12-gallery-2.jpg",
+      "/uploads/car-12-gallery-3.jpg",
+      "/uploads/car-12-gallery-4.jpg",
+      "/uploads/car-12-gallery-5.jpg"
     ],
-    "sort_order": 8
+    "sort_order": 8,
+    "min_term_months": 12,
+    "max_term_months": 72
+  },
+  {
+    "id": 11,
+    "title": "Bentley Continental GT V8",
+    "slug": "bentley-continental-gt-v8",
+    "summary": "İngiliz zarafeti ve üstün mühendisliğin buluştuğu nokta. 542 beygirlik V8 motoruyla eşsiz bir Grand Tourer deneyimi.",
+    "body": "Araç Mulliner sürüş spesifikasyonuna sahip, özel sipariş bir modeldir. İç mekanda çift tonlu özel deri döşeme, el işçiliği ahşap kaplamalar ve Naim for Bentley yüksek sadakatli ses sistemi bulunmaktadır. İkonik Bentley Dönen Ekran (Rotating Display) ve tam kapsamlı sürücü asistan paketleri mevcuttur. Tamamen kapalı garajda muhafaza edilmiş olup, adeta showroom kondisyonundadır.",
+    "image_url": "/uploads/car-11-gallery-1.jpg",
+    "category": "Ultra Lüks",
+    "status": true,
+    "tags": [
+      "bentley",
+      "continental gt",
+      "lüks",
+      "coupe",
+      "v8",
+      "grand tourer"
+    ],
+    "created_at": "2026-05-23T15:29:03.005837+00:00",
+    "year": 2023,
+    "mileage": 4500,
+    "price": 245000,
+    "down_payment": 75000,
+    "monthly_rate": 4100,
+    "interest_rate": 1.9,
+    "term_months": 48,
+    "phone": "015737641145",
+    "features": [
+      "Mulliner Paket",
+      "Bentley Dönen Ekran",
+      "Naim Ses Sistemi",
+      "Masajlı Koltuklar",
+      "Gece Görüş Asistanı"
+    ],
+    "images": [
+      "/uploads/car-11-gallery-1.jpg",
+      "/uploads/car-11-gallery-2.jpg",
+      "/uploads/car-11-gallery-3.jpg",
+      "/uploads/car-11-gallery-4.jpg",
+      "/uploads/car-11-gallery-5.jpg",
+      "/uploads/car-11-gallery-6.jpg"
+    ],
+    "sort_order": 9,
+    "min_term_months": 12,
+    "max_term_months": 72
   },
   {
     "id": 13,
@@ -227,205 +455,15 @@
       "Koltuk Havalandırma"
     ],
     "images": [
-      "/uploads/car-13-bmw-m8.jpg"
+      "/uploads/car-13-bmw-m8.jpg",
+      "/uploads/car-13-gallery-1.jpg",
+      "/uploads/car-13-gallery-2.jpg",
+      "/uploads/car-13-gallery-3.jpg",
+      "/uploads/car-13-gallery-4.jpg",
+      "/uploads/car-13-gallery-5.jpg"
     ],
-    "sort_order": 10
-  },
-  {
-    "id": 14,
-    "title": "Aston Martin DBX",
-    "slug": "aston-martin-dbx",
-    "summary": "İngiliz asaletini sportif ruhla birleştiren, 550 beygirlik V8 motoruyla sınırları aşan ilk Aston Martin SUV modeli.",
-    "body": "Araç özel sipariş \"Xenon Grey\" dış renge ve \"Oxford Tan\" tam deri iç döşemeye sahiptir. Panoramik cam tavan, ısıtmalı/soğutmalı koltuklar ve Aston Martin premium ses sistemi mevcuttur. Yetkili servis bakımlı olup hiçbir kazası, boyası veya tramer kaydı bulunmamaktadır. Kapalı garajda özenle muhafaza edilmiştir.",
-    "image_url": "/uploads/car-14-aston-martin-dbx.jpg",
-    "category": "Lüks SUV",
-    "status": true,
-    "tags": [
-      "aston martin",
-      "dbx",
-      "suv",
-      "lüks",
-      "v8",
-      "ingiliz",
-      "performans"
-    ],
-    "created_at": "2026-05-23T17:10:01.177257+00:00",
-    "year": 2024,
-    "mileage": 6500,
-    "price": 265000,
-    "down_payment": 80000,
-    "monthly_rate": 4250,
-    "interest_rate": 1.89,
-    "term_months": 48,
-    "phone": "015737641145",
-    "features": [
-      "Panoramik Tavan",
-      "Premium Ses Sistemi",
-      "Oxford Deri",
-      "360 Kamera",
-      "Kör Nokta Asistanı"
-    ],
-    "images": [
-      "/uploads/car-14-aston-martin-dbx.jpg"
-    ],
-    "sort_order": 4
-  },
-  {
-    "id": 15,
-    "title": "Mercedes-Benz S 580 4MATIC",
-    "slug": "mercedes-benz-s-580-4matic",
-    "summary": "Lüksün ve teknolojinin zirvesi. S-Serisi konforu, 503 beygirlik güçlü V8 motor ve üstün sürüş asistanlarıyla yeniden tanımlanıyor.",
-    "body": "Aracımız \"Obsidian Siyah\" renginde olup, içi \"Macchiato Bej\" Nappa deridir. Arka koltuk konfor paketi, arka camlarda perdeler, Burmester 4D High-End ses sistemi ve artırılmış gerçeklikli Head-Up Display bulunmaktadır. Şoförlü olarak uzun yolda kullanılmış, tüm bakımları yetkili servisinde aksatılmadan yapılmıştır. Kozmetik olarak kusursuzdur.",
-    "image_url": "/uploads/car-15-mercedes-s580.jpg",
-    "category": "Lüks Sedan",
-    "status": true,
-    "tags": [
-      "mercedes",
-      "s580",
-      "s serisi",
-      "sedan",
-      "lüks",
-      "v8",
-      "makam"
-    ],
-    "created_at": "2026-05-23T17:13:26.668484+00:00",
-    "year": 2024,
-    "mileage": 14999,
-    "price": 185000,
-    "down_payment": 55000,
-    "monthly_rate": 3100,
-    "interest_rate": 2.3,
-    "term_months": 24,
-    "phone": "015737641145",
-    "features": [
-      "Burmester 4D Ses",
-      "Arka Koltuk Konfor Paketi",
-      "AR Head-Up Display",
-      "Masajlı Koltuklar",
-      "Arka Aks Yönlendirme"
-    ],
-    "images": [
-      "/uploads/car-15-mercedes-s580.jpg"
-    ],
-    "sort_order": 0
-  },
-  {
-    "id": 16,
-    "title": "Mercedes-AMG SL 63 4MATIC+",
-    "slug": "mercedes-amg-sl-63",
-    "summary": "585 beygirlik V8 biturbo motor ve 4MATIC+ dört çeker sistemiyle saf üstü açık sürüş keyfi ve AMG yarış genleri.",
-    "body": "Geleneksel kumaş tenteye dönüş yapan yeni nesil hafif ve aerodinamik SL serisi. Araç Manufaktur Alp Grisi renginde olup, içi iki tonlu kırmızı/siyah Nappa deridir. AMG Aerodinamik paketi, arka aks yönlendirme ve Burmester 3D Surround ses sistemiyle donatılmıştır. Nokta hatasız ve yetkili bayi çıkışlıdır.",
-    "image_url": "/uploads/car-16-mercedes-sl63.jpg",
-    "category": "Cabriolet",
-    "status": true,
-    "tags": [
-      "mercedes",
-      "amg",
-      "sl63",
-      "cabrio",
-      "roadster",
-      "v8",
-      "spor"
-    ],
-    "created_at": "2026-06-02T07:29:10.120601+00:00",
-    "year": 2024,
-    "mileage": 3500,
-    "price": 235000,
-    "down_payment": 70000,
-    "monthly_rate": 3950,
-    "interest_rate": 1.89,
-    "term_months": 48,
-    "phone": "015737641145",
-    "features": [
-      "AMG 4.0L V8 Biturbo (585 PS)",
-      "AMG Performance 4MATIC+",
-      "Arka Aks Yönlendirme",
-      "Burmester 3D Surround Ses",
-      "AMG Aerodinamik Paket",
-      "Airscarf Koltuk Isıtma"
-    ],
-    "images": [
-      "/uploads/car-16-mercedes-sl63.jpg"
-    ],
-    "sort_order": 3
-  },
-  {
-    "id": 17,
-    "title": "Mercedes-Maybach GLS 600 4MATIC",
-    "slug": "mercedes-maybach-gls-600",
-    "summary": "Birinci sınıf özel jet kabini konforunu SUV ferahlığıyla sunan, 557 beygirlik V8 çift turbo motorlu Maybach başyapıtı.",
-    "body": "Çift renk özel Maybach gövde boyası ve krom panjuruyla benzersiz bir zarafet. Arka bölümde elektrikli uzayan yan basamaklar, masaj özellikli tam yatar Executive koltuklar, şampanya soğutucu buzdolabı ve kadeh tutucuları yer alır. E-Active Body Control havalı süspansiyon ile adeta havada süzülür.",
-    "image_url": "/uploads/car-17-maybach-gls600.jpg",
-    "category": "Ultra Lüks SUV",
-    "status": true,
-    "tags": [
-      "mercedes",
-      "maybach",
-      "gls600",
-      "suv",
-      "ultra lüks",
-      "v8",
-      "makam"
-    ],
-    "created_at": "2026-06-02T07:33:02.816743+00:00",
-    "year": 2024,
-    "mileage": 6000,
-    "price": 295000,
-    "down_payment": 90000,
-    "monthly_rate": 4950,
-    "interest_rate": 1.95,
-    "term_months": 48,
-    "phone": "",
-    "features": [
-      "Executive First-Class Koltuklar",
-      "Şampanya Soğutucu Buzdolabı",
-      "E-Active Body Control Süspansiyon",
-      "Burmester High-End 3D Ses",
-      "Elektrikli Otomatik Yan Basamaklar",
-      "Maybach Özel Çift Renk Boya"
-    ],
-    "images": [
-      "/uploads/car-17-maybach-gls600.jpg"
-    ],
-    "sort_order": 5
-  },
-  {
-    "id": 18,
-    "title": "Bentley Continental GT Speed",
-    "slug": "bentley-continental-gt-speed",
-    "summary": "659 beygirlik devasa 6.0 litre çift turbolu W12 motoru ve 900 Nm torkuyla lüks Grand Tourer segmentinin tartışmasız zirvesi.",
-    "body": "Bentley Continental GT Speed, markanın bugüne kadar ürettiği en dinamik ve güçlü yol otomobilidir. 0-100 km/s hızlanmasını sadece 3.5 saniyede tamamlayan bu başyapıt, dört tekerlekten yönlendirme ve elektronik sınırlı kaydırmalı diferansiyel (eLSD) teknolojisiyle virajlarda rakipsiz bir çeviklik sunar. İç mekanda el işçiliği Mulliner çift dikişli Alcantara/Deri kombinasyonu, döner gösterge paneli (Bentley Rotating Display) ve Naim for Bentley 2.200W ses sistemi mevcuttur. Nokta hatasız kondisyondadır.",
-    "image_url": "/uploads/car-18-bentley-gt-speed.jpg",
-    "category": "Ultra Lüks",
-    "status": true,
-    "tags": [
-      "bentley",
-      "continental",
-      "gt speed",
-      "w12",
-      "coupe",
-      "ultra lüks"
-    ],
-    "created_at": "2026-07-16T08:41:28.661934+00:00",
-    "year": 2024,
-    "mileage": 1200,
-    "price": 365000,
-    "down_payment": 115000,
-    "monthly_rate": 5250,
-    "interest_rate": 2.99,
-    "term_months": 48,
-    "phone": "05321256897",
-    "features": [
-      "6.0L Çift Turbo W12 (659 PS)",
-      "Naim for Bentley 2200W Ses",
-      "Mulliner Sürüş Spesifikasyonu",
-      "Karbon Seramik Frenler",
-      "Dört Tekerlekten Yönlendirme",
-      "Bentley Döner Gösterge Ekranı"
-    ],
-    "images": [
-      "/uploads/car-18-bentley-gt-speed.jpg"
-    ],
-    "sort_order": 2
+    "sort_order": 10,
+    "min_term_months": 12,
+    "max_term_months": 72
   }
 ]
