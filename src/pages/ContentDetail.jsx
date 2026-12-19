@@ -201,7 +201,31 @@ export default function ContentDetail() {
         throw new Error(`API failed: ${response.status}`);
       }
 
-      // Supabase'e müşteri talebini (lead/offer) kaydet
+      const result = await response.json().catch(() => ({}));
+
+      // Automatically download the generated PDF offer if returned by the server
+      if (result?.pdfBase64) {
+        try {
+          const byteChars = atob(result.pdfBase64);
+          const byteNums = new Array(byteChars.length);
+          for (let i = 0; i < byteChars.length; i++) {
+            byteNums[i] = byteChars.charCodeAt(i);
+          }
+          const blob = new Blob([new Uint8Array(byteNums)], { type: 'application/pdf' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = result.filename || 'AutoRaten-Teklif.pdf';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+        } catch (dlErr) {
+          console.warn('PDF download failed:', dlErr);
+        }
+      }
+
+      // Supabase / yerel veritabanına müşteri talebini (lead/offer) kaydet
       try {
         await supabase.from('offers').insert([
           {
@@ -218,11 +242,10 @@ export default function ContentDetail() {
         ]);
       } catch (dbErr) {
         console.error("Supabase insert error (offers):", dbErr);
-        // Hata fırlatmıyoruz, ana webhook çalıştıysa kullanıcıya success mesajı gitsin.
       }
 
       playSuccess();
-      alert(t('detail_success_alert'));
+      alert(result?.emailSent ? t('detail_success_alert') : (result?.message || t('detail_success_alert')));
       setIsModalOpen(false);
       setFormData({ name: '', email: '', phone: '' });
     } catch (e) {
