@@ -1,16 +1,64 @@
-# React + Vite
+# AutoRaten — Premium Otomobil Galerisi & Finansman
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Almanya merkezli, Avrupa genelindeki müşterilere (DE, FR, TR, EN) hitap eden lüks araç galerisi.
+Ziyaretçiler araçları inceler, aylık taksit planını hesaplar ve kendi dilinde anında PDF teklif alır.
 
-Currently, two official plugins are available:
+## Mimari
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Katman | Teknoloji | Konum |
+|---|---|---|
+| Vitrin sitesi | React 19, Vite, Tailwind, framer-motion | `src/`, `index.html` |
+| Yönetim paneli | React (ayrı giriş noktası) | `src/panel/`, `panel.html` |
+| Yerel API | Express 5 + SQLite (better-sqlite3), JWT | `server/` |
+| Vercel API | Serverless fonksiyonlar (salt okunur JSON + Supabase) | `api/` |
+| PDF teklif | pdfkit (DE/EN/FR/TR) | `api/_pdfOffer.js` |
 
-## React Compiler
+## Kurulum
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm install
+npm run seed      # (ilk kurulum) örnek araçlar ve yönetici hesabı
+npm run server    # API → http://127.0.0.1:5005
+npm run dev       # Vitrin → http://localhost:5173
+npm run panel     # Panel  → http://localhost:5174
+```
 
-## Expanding the ESLint configuration
+Tümünü tek seferde başlatmak için: `./hepsini_baslat.sh`
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Ortam değişkenleri
+
+| Değişken | Nerede | Açıklama |
+|---|---|---|
+| `JWT_SECRET` | Yerel API | Panel oturum anahtarı. **Production'da zorunlu.** |
+| `ADMIN_API_TOKEN` | Vercel | `GET /api/offers` için Bearer token (müşteri verisi) |
+| `SITE_URL` | Derleme | Sitemap/robots için alan adı (ör. `https://www.autoraten.de`) |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Vercel | Tekliflerin kaydı (isteğe bağlı) |
+| `SMTP_USER`, `SMTP_PASS` | Vercel | Teklifin e-postayla gönderimi (isteğe bağlı) |
+
+## Diller
+
+- Varsayılan dil **Almanca**; tarayıcı dili DE/EN/FR/TR ise otomatik seçilir, `?lang=xx` ile zorlanabilir.
+- Arayüz metinleri: `src/translations.js` (eksik anahtar → İngilizce → Türkçe).
+- Araç açıklamaları Türkçe girilir, diğer dillere otomatik çevrilip önbelleğe alınır (`/api/translate`).
+- Fiyatlar her dilde Euro, biçim dile göre (`185.000 €`, `185 000 €`, `€185.000`).
+
+## Derleme & SEO
+
+```bash
+npm run build         # dist/ + sitemap.xml + robots.txt
+npm run build:panel   # dist-panel/
+```
+
+Her araç sayfası başlık, açıklama, Open Graph, `hreflang` alternatifleri ve schema.org `Car` verisi üretir.
+
+## Güvenlik notları
+
+- Yazma uçları (`/api/contents*`, `/api/upload`), teklif listesi ve canlı akış JWT ister.
+- Teklif formu: IP başına 10 dakikada 5 istek sınırı + gizli bot tuzağı alanı.
+- Yüklemeler yalnızca görsel (JPG/PNG/WEBP/GIF/AVIF, en fazla 15 MB).
+
+## Klasörler
+
+- `yedekler/` — SQLite'tan dışa aktarılan JSON/CSV (Vercel API bu dosyaları okur)
+- `scripts/` — sitemap üretimi, statik sayfa üretimi, Python PDF sunucusu (eski)
+- `arsiv/` — eski tasarım prototipleri ve statik HTML çıktısı (canlıya yüklenmez)

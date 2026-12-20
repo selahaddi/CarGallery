@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'dist-panel', 'venv', 'node_modules', 'arsiv']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -23,7 +23,15 @@ export default defineConfig([
       },
     },
     rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      // `motion` yalnızca <motion.div> gibi JSX üye ifadelerinde kullanılır
+      'no-unused-vars': ['error', { varsIgnorePattern: '^([A-Z_]|motion$)' }],
+    },
+  },
+  {
+    // Node.js tarafı: Express sunucusu, Vercel fonksiyonları ve betikler
+    files: ['server/**/*.js', 'api/**/*.js', 'scripts/**/*.js', '*.js'],
+    languageOptions: {
+      globals: { ...globals.node },
     },
   },
 ])
