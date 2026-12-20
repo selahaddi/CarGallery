@@ -7,6 +7,9 @@ import { useLanguage, useTranslatedContents } from '../LanguageContext';
 import { useAtelier } from '../AtelierContext';
 import ScrollVideoTest from '../components/ScrollVideoTest';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Helmet } from 'react-helmet-async';
+import SeoAlternates from '../components/SeoAlternates';
+import Icon from '../components/Icon';
 
 export default function Home() {
   const [contents, setContents] = useState([]);
@@ -18,7 +21,7 @@ export default function Home() {
   const [sortOption, setSortOption] = useState('custom');
   const [viewMode, setViewMode] = useState('catalog'); // 'catalog' | 'exhibition'
 
-  const { t, trText } = useLanguage();
+  const { t, trText, language } = useLanguage();
   const { playSwitch, playTap } = useAtelier();
   const translatedContents = useTranslatedContents(contents);
 
@@ -103,29 +106,53 @@ export default function Home() {
     return result;
   }, [contents, translatedContents, selectedCategory, searchTerm, sortOption]);
 
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-[var(--ag-bg)] text-[var(--ag-ink)]">
-        <Loader2 className="w-7 h-7 animate-spin mb-4" />
-        <p className="text-xs uppercase tracking-[0.2em] text-[var(--ag-muted)]">{t('loading_vehicles')}</p>
-      </div>
-    );
-  }
+  // Açılış ekranındaki "en düşük aylık taksit" bilgisi
+  const fromMonthly = useMemo(() => {
+    const rates = contents
+      .map((c) => parseFloat(c.monthly_rate))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    return rates.length ? Math.min(...rates) : null;
+  }, [contents]);
 
-  if (fetchError) {
+  const seoHead = (
+    <>
+      <Helmet htmlAttributes={{ lang: language }}>
+        <title>{t('seo_home_title')}</title>
+        <meta name="description" content={t('seo_home_desc')} />
+        <meta property="og:title" content={t('seo_home_title')} />
+        <meta property="og:description" content={t('seo_home_desc')} />
+        <meta property="og:type" content="website" />
+      </Helmet>
+      <SeoAlternates path="/" />
+    </>
+  );
+
+  if (loading || fetchError) {
     return (
-      <div className="max-w-7xl mx-auto px-6 md:px-10 pt-36 pb-20">
-        <div className="bg-[var(--ag-surface)] border border-[var(--ag-border)] p-8">
-          <h3 className="text-[var(--ag-ink)] font-medium text-base mb-2">{t('supabase_failed')}</h3>
-          <p className="text-[var(--ag-muted)] font-mono text-xs break-all">{fetchError}</p>
-        </div>
+      <div className="bg-[var(--ag-bg)] text-[var(--ag-ink)] transition-colors duration-500">
+        {seoHead}
+        <ScrollVideoTest fromMonthly={fromMonthly} />
+        <section id="showroom-collection" className="max-w-7xl mx-auto px-6 md:px-10 pt-24 md:pt-32 pb-24">
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-24">
+              <Loader2 className="w-7 h-7 animate-spin mb-4" />
+              <p className="text-xs uppercase tracking-[0.2em] text-[var(--ag-muted)]">{t('loading_vehicles')}</p>
+            </div>
+          ) : (
+            <div className="bg-[var(--ag-surface)] border border-[var(--ag-border)] p-8">
+              <h3 className="text-[var(--ag-ink)] font-medium text-base mb-2">{t('supabase_failed')}</h3>
+              <p className="text-[var(--ag-muted)] font-mono text-xs break-all">{fetchError}</p>
+            </div>
+          )}
+        </section>
       </div>
     );
   }
 
   return (
     <div className="bg-[var(--ag-bg)] text-[var(--ag-ink)] transition-colors duration-500">
-      <ScrollVideoTest />
+      {seoHead}
+      <ScrollVideoTest fromMonthly={fromMonthly} />
 
       <section id="showroom-collection" className="scroll-mt-16 max-w-7xl mx-auto px-6 md:px-10 pt-24 md:pt-32 pb-24">
         {/* Editorial Showroom Header */}
@@ -134,10 +161,10 @@ export default function Home() {
             <p className="text-[11px] uppercase tracking-[0.24em] text-[var(--ag-accent)] font-medium mb-4">
               {t('showroom_subtitle')}
             </p>
-            <h1 className="font-editorial text-5xl sm:text-6xl md:text-7xl font-normal text-[var(--ag-ink)] leading-[1.03] tracking-[-0.02em] max-w-3xl">
+            <h2 className="font-editorial text-5xl sm:text-6xl md:text-7xl font-normal text-[var(--ag-ink)] leading-[1.03] tracking-[-0.02em] max-w-3xl">
               {t('showroom_title_part1')}{' '}
               <span className="italic text-[var(--ag-muted)]">{t('showroom_title_part2')}</span>
-            </h1>
+            </h2>
           </div>
           <div className="lg:max-w-sm space-y-4">
             <p className="text-sm md:text-[15px] text-[var(--ag-muted)] leading-relaxed">
@@ -189,7 +216,7 @@ export default function Home() {
                     : 'text-[var(--ag-muted)] hover:text-[var(--ag-ink)]'
                 }`}
               >
-                <span className="material-symbols-outlined text-[14px]">view_carousel</span>
+                <Icon name="view_carousel" className="text-[14px]" />
                 <span>{t('view_exhibition')}</span>
               </button>
               <button
@@ -204,7 +231,7 @@ export default function Home() {
                     : 'text-[var(--ag-muted)] hover:text-[var(--ag-ink)]'
                 }`}
               >
-                <span className="material-symbols-outlined text-[14px]">grid_view</span>
+                <Icon name="grid_view" className="text-[14px]" />
                 <span>{t('view_catalog')}</span>
               </button>
             </div>

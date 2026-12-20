@@ -1,17 +1,21 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { useLanguage } from '../LanguageContext';
 import { useAtelier } from '../AtelierContext';
 import './ScrollVideoTest.css';
+import Icon from './Icon';
 
 const INITIAL_BATCH_SIZE = 20;
 const BACKGROUND_BATCH_SIZE = 12;
 const BACKGROUND_BATCH_DELAY = 40;
 
-export default function ScrollVideoTest() {
-  const { t } = useLanguage();
-  const { playNavigate } = useAtelier();
+export default function ScrollVideoTest({ fromMonthly = null }) {
+  const { t, formatPrice } = useLanguage();
+  const { playNavigate, playSwitch } = useAtelier();
   const canvasRef = useRef(null);
-  const profileImgRef = useRef(null);
+  const heroCopyRef = useRef(null);
+  const scrollHintRef = useRef(null);
+  const skipBtnRef = useRef(null);
   const scrollContainerRef = useRef(null);
   const stickyContainerRef = useRef(null);
   const controlsBarRef = useRef(null);
@@ -183,21 +187,33 @@ export default function ScrollVideoTest() {
       if (frameIndex !== currentFrameIndexRef.current) {
         currentFrameIndexRef.current = frameIndex;
 
-        if (profileImgRef.current) {
-          if (frameIndex <= 55) {
-            profileImgRef.current.style.opacity = String(1 - frameIndex / 55);
-          } else {
-            profileImgRef.current.style.opacity = '0';
-          }
-        }
 
         requestAnimationFrame(() => renderFrame(currentFrameIndexRef.current));
       }
 
-      // Fade controls smoothly before the video dissolves into the showroom
+      // Açılış metni ilk kaydırmada yukarı kayarak kaybolur, video sahneyi devralır
+      if (heroCopyRef.current) {
+        const copyT = Math.min(1, scrollFraction / 0.16);
+        heroCopyRef.current.style.opacity = String(1 - copyT);
+        heroCopyRef.current.style.transform = `translateY(${-copyT * 40}px)`;
+        heroCopyRef.current.style.visibility = copyT >= 1 ? 'hidden' : 'visible';
+      }
+
+      // "Aşağı kaydır" ipucu yalnızca en üstte; video oynarken yerine kısayol butonu gelir
+      if (scrollHintRef.current) {
+        scrollHintRef.current.style.opacity = String(Math.max(0, 1 - scrollFraction / 0.08));
+      }
+      if (skipBtnRef.current) {
+        const fadeIn = Math.min(1, Math.max(0, (scrollFraction - 0.12) / 0.08));
+        const fadeOut = scrollFraction < 0.65 ? 1 : Math.max(0, 1 - (scrollFraction - 0.65) / 0.15);
+        const skipOpacity = Math.min(fadeIn, fadeOut);
+        skipBtnRef.current.style.opacity = String(skipOpacity);
+        skipBtnRef.current.style.visibility = skipOpacity <= 0.01 ? 'hidden' : 'visible';
+      }
+
       if (controlsBarRef.current) {
-        const ctrlOpacity = scrollFraction < 0.65 ? 1 : Math.max(0, 1 - (scrollFraction - 0.65) / 0.15);
-        controlsBarRef.current.style.opacity = String(ctrlOpacity);
+        const barOpacity = scrollFraction < 0.65 ? 1 : Math.max(0, 1 - (scrollFraction - 0.65) / 0.15);
+        controlsBarRef.current.style.opacity = String(barOpacity);
       }
 
       // Cross-dissolve the sticky video smoothly so the showroom underneath emerges seamlessly
@@ -300,14 +316,42 @@ export default function ScrollVideoTest() {
         ref={scrollContainerRef}
       >
         <div className="sticky-container" ref={stickyContainerRef}>
-          <canvas id="video-canvas" ref={canvasRef}></canvas>
-          <img id="profile-img" ref={profileImgRef} src="/PROFİ.png" alt="AutoRaten" />
+          <canvas id="video-canvas" ref={canvasRef} aria-hidden="true"></canvas>
 
-          {/* Understated Editorial Bottom Controls */}
+          {/* Açılış metni: marka, değer önerisi ve iki net eylem */}
+          <div className="hero-copy" ref={heroCopyRef}>
+            <img className="hero-logo" src="/PROFİ.png" alt="AutoRaten — Profi Auto Raten" />
+
+            <h1 className="hero-title font-editorial">
+              <span className="block">{t('hero_title_1')}</span>
+              <span className="block italic text-[#C8B28E]">{t('hero_title_2')}</span>
+            </h1>
+
+            <p className="hero-subtitle">{t('hero_subtitle')}</p>
+
+            {fromMonthly ? (
+              <p className="hero-from">
+                <span className="hero-from-label">{t('hero_from_label')}</span>
+                <span className="hero-from-value font-editorial">{formatPrice(fromMonthly)}</span>
+              </p>
+            ) : null}
+
+            <div className="hero-actions">
+              <button type="button" onClick={handleSkipToCollection} className="hero-btn hero-btn-primary">
+                <span>{t('skip_to_collection')}</span>
+                <Icon name="south" className="text-[16px]" />
+              </button>
+              <Link to="/services" onClick={() => playSwitch(true)} className="hero-btn hero-btn-ghost">
+                {t('hero_cta_secondary')}
+              </Link>
+            </div>
+          </div>
+
+          {/* Alt şerit: tam genişlik, en üstte kaydırma ipucu; video oynarken kısayol */}
           <div className="hero-controls-bar" ref={controlsBarRef}>
-            <div className="max-w-7xl mx-auto flex items-end justify-between gap-6">
+            <div className="hero-controls-inner">
               {!reducedMotion ? (
-                <div className="flex items-center gap-3 text-[#F7F5F0]/80">
+                <div ref={scrollHintRef} className="flex items-center gap-3 text-[#F7F5F0]/80" aria-hidden="true">
                   <span className="w-[1px] h-8 bg-[#F7F5F0]/25 relative overflow-hidden block">
                     <span className="absolute inset-x-0 top-0 h-1/2 bg-[#C8B28E] scroll-line-indicator" />
                   </span>
@@ -317,18 +361,22 @@ export default function ScrollVideoTest() {
                 <div />
               )}
 
-              <button
-                type="button"
-                onClick={handleSkipToCollection}
-                className="hero-skip-btn inline-flex items-center gap-2 px-5 py-2.5 border border-[#F7F5F0]/35 bg-[#111110]/45 hover:bg-[#F7F5F0] hover:text-[#111110] hover:border-[#F7F5F0] text-[#F7F5F0] text-[10px] uppercase tracking-[0.22em] backdrop-blur-sm transition-all"
-              >
-                <span>{t('skip_to_collection')}</span>
-                <span className="material-symbols-outlined text-[15px]">south</span>
-              </button>
+              {!reducedMotion && (
+                <button
+                  type="button"
+                  ref={skipBtnRef}
+                  onClick={handleSkipToCollection}
+                  className="hero-btn hero-btn-ghost hero-skip-btn"
+                  style={{ opacity: 0, visibility: 'hidden' }}
+                >
+                  <span>{t('skip_to_collection')}</span>
+                  <Icon name="south" className="text-[15px]" />
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Ultra-thin subtle loading hairline at bottom edge (disappears at 100%) */}
+          {/* Yükleme çizgisi (yüzde 100'de kaybolur) */}
           {loadProgress < 100 && (
             <div className="absolute bottom-0 inset-x-0 h-[2px] bg-white/10 z-30 pointer-events-none">
               <div

@@ -9,18 +9,21 @@
     "server": "node server/index.js",
     "seed": "node server/seed.js",
     "start": "node server/index.js",
-    "build": "vite build",
+    "build": "vite build && node scripts/generate_sitemap.js",
     "build:panel": "vite build --config vite.panel.config.js",
     "lint": "eslint .",
     "preview": "vite preview",
     "preview:panel": "vite preview --config vite.panel.config.js --port 5174",
-    "n8n": "vite --open /n8n-panel"
+    "n8n": "vite --open /n8n-panel",
+    "sitemap": "node scripts/generate_sitemap.js"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/modifiers": "^9.0.0",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource/cormorant-garamond": "^5.3.1",
     "@supabase/supabase-js": "^2.104.0",
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^13.0.3",

@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from 'react';
 import { Sun, Moon, Volume2, VolumeX } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 import { useAtelier } from '../AtelierContext';
+import Icon from './Icon';
 
 export default function Navbar() {
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
@@ -125,10 +126,13 @@ export default function Navbar() {
           <button
             type="button"
             onClick={toggleAtelierMode}
-            title={isNight ? t('atelier_day') : t('atelier_night')}
+            title={isNight ? t('theme_to_day') : t('theme_to_night')}
+            aria-label={isNight ? t('theme_to_day') : t('theme_to_night')}
+            aria-pressed={isNight}
             className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 border text-[10px] uppercase tracking-[0.18em] transition-colors ${controlBtnClass}`}
           >
-            {isNight ? <Sun className="w-3.5 h-3.5 text-[#C8B28E]" /> : <Moon className="w-3.5 h-3.5" />}
+            {/* Simge ve etiket aynı şeyi gösterir: şu anki mod */}
+            {isNight ? <Moon className="w-3.5 h-3.5 text-[#C8B28E]" /> : <Sun className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">{isNight ? t('atelier_night') : t('atelier_day')}</span>
           </button>
 
@@ -161,15 +165,16 @@ export default function Navbar() {
               aria-label="Language"
             >
               <span>{language}</span>
-              <span className="material-symbols-outlined text-[15px]">expand_more</span>
+              <Icon name="expand_more" className="text-[15px]" />
             </button>
 
             {langDropdownOpen && (
               <div className="absolute right-0 mt-3 w-32 bg-[var(--ag-surface)] border border-[var(--ag-border)] shadow-[0_12px_36px_rgba(0,0,0,0.22)] py-1 z-50">
                 {[
-                  { code: 'tr', label: 'Türkçe' },
-                  { code: 'en', label: 'English' },
                   { code: 'de', label: 'Deutsch' },
+                  { code: 'en', label: 'English' },
+                  { code: 'fr', label: 'Français' },
+                  { code: 'tr', label: 'Türkçe' },
                 ].map((opt) => (
                   <button
                     key={opt.code}
@@ -201,9 +206,7 @@ export default function Navbar() {
             }}
             aria-label="Menu"
           >
-            <span className="material-symbols-outlined text-2xl">
-              {mobileMenuOpen ? 'close' : 'menu'}
-            </span>
+            <Icon name={mobileMenuOpen ? 'close' : 'menu'} className="text-2xl" />
           </button>
         </div>
       </div>

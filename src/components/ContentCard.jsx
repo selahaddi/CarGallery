@@ -1,23 +1,24 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../LanguageContext';
 import { useAtelier } from '../AtelierContext';
+import Icon from './Icon';
 
 export default function ContentCard({ content }) {
-  const { language, t } = useLanguage();
+  const { language, t, formatPrice } = useLanguage();
   const { playNavigate } = useAtelier();
   const imageUrl =
     content.image_url ||
     (content.images && content.images.length > 0
       ? content.images[0]
-      : 'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?q=80&w=1200&auto=format&fit=crop');
+      : '/placeholder-car.svg');
   const itemUrl = `/icerik/${content.slug || content.id}`;
 
   const formatNumber = (num) => {
     if (num === null || num === undefined) return '';
     const parsed = parseFloat(num);
     if (isNaN(parsed)) return num;
-    const localeMap = { tr: 'tr-TR', en: 'en-US', de: 'de-DE' };
-    return parsed.toLocaleString(localeMap[language] || 'tr-TR');
+    const localeMap = { tr: 'tr-TR', en: 'en-IE', de: 'de-DE', fr: 'fr-FR' };
+    return parsed.toLocaleString(localeMap[language] || 'de-DE');
   };
 
   const metaParts = [
@@ -55,7 +56,7 @@ export default function ContentCard({ content }) {
             </h3>
             {content.price && (
               <span className="text-sm md:text-base font-medium text-[var(--ag-ink)] tabular-nums whitespace-nowrap">
-                €{formatNumber(content.price)}
+                {formatPrice(content.price)}
               </span>
             )}
           </div>
@@ -72,7 +73,7 @@ export default function ContentCard({ content }) {
                     {t('card_rate')}
                   </span>
                   <span className="text-sm font-medium text-[var(--ag-ink)] tabular-nums">
-                    €{formatNumber(content.monthly_rate)}
+                    {formatPrice(content.monthly_rate)}
                     {content.term_months ? ` / ${content.term_months} ${t('card_months')}` : ''}
                   </span>
                 </>
@@ -85,9 +86,7 @@ export default function ContentCard({ content }) {
 
             <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-[var(--ag-ink)] group-hover:text-[var(--ag-accent)] transition-colors">
               <span>{t('card_configure')}</span>
-              <span className="material-symbols-outlined text-[15px] transition-transform duration-300 group-hover:translate-x-1">
-                arrow_forward
-              </span>
+              <Icon name="arrow_forward" className="text-[15px] transition-transform duration-300 group-hover:translate-x-1" />
             </span>
           </div>
         </div>

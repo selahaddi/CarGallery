@@ -111,6 +111,36 @@ export default function PanelDashboard() {
     setTimeout(() => setToast(null), 4500);
   };
 
+  const fetchContents = async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('contents')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (!error) {
+      const sorted = (data || []).sort((a, b) => {
+        const orderA = a.sort_order ?? 999999;
+        const orderB = b.sort_order ?? 999999;
+        if (orderA !== orderB) return orderA - orderB;
+        return new Date(b.created_at) - new Date(a.created_at);
+      });
+      setContents(sorted);
+    }
+    setLoading(false);
+  };
+
+  const fetchOffers = async () => {
+    const { data, error } = await supabase
+      .from('offers')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (!error) {
+      setOffers(data || []);
+    }
+  };
+
   useEffect(() => {
     let mounted = true;
     supabase.auth.getSession().then(({ data: { session: s } }) => {
@@ -157,36 +187,6 @@ export default function PanelDashboard() {
       dialog.close();
     }
   }, [deleteTarget]);
-
-  const fetchContents = async () => {
-    setLoading(true);
-    const { data, error } = await supabase
-      .from('contents')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (!error) {
-      const sorted = (data || []).sort((a, b) => {
-        const orderA = a.sort_order ?? 999999;
-        const orderB = b.sort_order ?? 999999;
-        if (orderA !== orderB) return orderA - orderB;
-        return new Date(b.created_at) - new Date(a.created_at);
-      });
-      setContents(sorted);
-    }
-    setLoading(false);
-  };
-
-  const fetchOffers = async () => {
-    const { data, error } = await supabase
-      .from('offers')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(100);
-    if (!error) {
-      setOffers(data || []);
-    }
-  };
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();

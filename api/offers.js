@@ -16,6 +16,13 @@ export default async function handler(req, res) {
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
 
   if (req.method === 'GET') {
+    // Müşteri bilgileri (ad, e-posta, telefon) herkese açık olmamalı:
+    // yalnızca ADMIN_API_TOKEN ile eşleşen Bearer token'a izin ver.
+    const adminToken = process.env.ADMIN_API_TOKEN;
+    const auth = req.headers.authorization || '';
+    if (!adminToken || auth !== `Bearer ${adminToken}`) {
+      return res.status(401).json({ error: 'Yetkisiz erişim.' });
+    }
     try {
       if (supabaseUrl && supabaseKey) {
         const supabase = createClient(supabaseUrl, supabaseKey);

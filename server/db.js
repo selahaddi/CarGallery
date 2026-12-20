@@ -79,6 +79,14 @@ try {
   if (!columns.includes('max_term_months')) {
     db.exec('ALTER TABLE contents ADD COLUMN max_term_months INTEGER DEFAULT 72;');
   }
+  // DSGVO: teklif için verilen onayın zamanı ve müşterinin dili
+  const offerColumns = db.prepare('PRAGMA table_info(offers)').all().map(c => c.name);
+  if (!offerColumns.includes('consent_at')) {
+    db.exec('ALTER TABLE offers ADD COLUMN consent_at TEXT;');
+  }
+  if (!offerColumns.includes('language')) {
+    db.exec('ALTER TABLE offers ADD COLUMN language TEXT;');
+  }
 } catch (err) {
   console.warn('Migration warning:', err.message);
 }

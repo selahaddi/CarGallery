@@ -1,10 +1,12 @@
-import React from 'react';
+import { Helmet } from 'react-helmet-async';
+import SeoAlternates from '../components/SeoAlternates';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../LanguageContext';
 import { useAtelier } from '../AtelierContext';
+import Icon from '../components/Icon';
 
 export default function Services() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { playNavigate, playHover } = useAtelier();
 
   const services = [
@@ -25,6 +27,13 @@ export default function Services() {
 
   return (
     <div className="bg-[var(--ag-bg)] text-[var(--ag-ink)] pt-28 pb-24 min-h-screen transition-colors duration-500">
+      <Helmet htmlAttributes={{ lang: language }}>
+        <title>{t('seo_services_title')}</title>
+        <meta name="description" content={t('hero_services_desc')} />
+        <meta property="og:title" content={t('seo_services_title')} />
+        <meta property="og:description" content={t('hero_services_desc')} />
+      </Helmet>
+      <SeoAlternates path="/services" />
       <div className="max-w-7xl mx-auto px-6 md:px-10">
         {/* Hero */}
         <header className="pb-14 border-b border-[var(--ag-border)] flex flex-col lg:flex-row lg:items-end justify-between gap-8">
@@ -46,7 +55,7 @@ export default function Services() {
               className="inline-flex items-center gap-2 bg-[var(--ag-btn-bg)] text-[var(--ag-btn-ink)] px-7 py-3.5 text-[11px] uppercase tracking-[0.2em] hover:bg-[var(--ag-btn-hover)] transition-colors"
             >
               <span>{t('hero_services_btn1')}</span>
-              <span className="material-symbols-outlined text-sm">arrow_forward</span>
+              <Icon name="arrow_forward" className="text-sm" />
             </Link>
           </div>
         </header>
@@ -113,9 +122,7 @@ export default function Services() {
                 <p className="text-sm text-[#D6D1C7]/85 leading-relaxed">{t('srv6_desc')}</p>
                 <span className="inline-flex items-center gap-2 pt-2 text-[11px] uppercase tracking-[0.2em] text-[#C8B28E]">
                   <span>{t('srv6_cta')}</span>
-                  <span className="material-symbols-outlined text-[15px] transition-transform duration-300 group-hover:translate-x-1">
-                    arrow_forward
-                  </span>
+                  <Icon name="arrow_forward" className="text-[15px] transition-transform duration-300 group-hover:translate-x-1" />
                 </span>
               </div>
             </Link>

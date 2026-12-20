@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../LanguageContext';
 import { useAtelier } from '../AtelierContext';
@@ -39,18 +38,12 @@ export default function Footer() {
               {t('footer_legal')}
             </p>
             <div className="flex flex-wrap gap-x-6 gap-y-2.5 text-xs uppercase tracking-[0.12em] text-[var(--ag-muted)]">
-              <a href="#" className="hover:text-[var(--ag-ink)] transition-colors">
-                {t('terms_of_use')}
-              </a>
-              <a href="#" className="hover:text-[var(--ag-ink)] transition-colors">
+              <Link to="/datenschutz" onClick={playTap} className="hover:text-[var(--ag-ink)] transition-colors">
                 {t('privacy_policy')}
-              </a>
-              <a href="#" className="hover:text-[var(--ag-ink)] transition-colors">
-                {t('legal_notice')}
-              </a>
-              <a href="#" className="hover:text-[var(--ag-ink)] transition-colors">
+              </Link>
+              <Link to="/impressum" onClick={playTap} className="hover:text-[var(--ag-ink)] transition-colors">
                 {t('imprint')}
-              </a>
+              </Link>
             </div>
           </div>
         </div>
