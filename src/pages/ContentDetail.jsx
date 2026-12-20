@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import { useLanguage, useTranslatedContent } from '../LanguageContext';
+import { useAtelier } from '../AtelierContext';
 import { Helmet } from 'react-helmet-async';
 
 export default function ContentDetail() {
@@ -22,6 +23,7 @@ export default function ContentDetail() {
   const panStart = useRef({ x: 0, y: 0 });
   const [formData, setFormData] = useState({ name: '', email: '', phone: '' });
   const { language, t } = useLanguage();
+  const { playDetent, playSwitch, playChime, playShutter, playTap, playSuccess } = useAtelier();
   const translatedContent = useTranslatedContent(content);
   const displayContent = translatedContent || content;
 
@@ -103,6 +105,10 @@ export default function ContentDetail() {
   const handleDownPaymentChange = (val) => {
     const { min, max } = getDownPaymentBounds(content?.price);
     const clamped = Math.min(max, Math.max(min, parseFloat(val) || min));
+    if (clamped !== downPayment) {
+      const ratio = max > min ? (clamped - min) / (max - min) : 0.5;
+      playDetent(ratio);
+    }
     setDownPayment(clamped);
     setMonthlyRate(calculateMonthlyRate(clamped, termMonths));
   };
@@ -110,6 +116,9 @@ export default function ContentDetail() {
   const handleTermChange = (val) => {
     const termBounds = getTermBounds(content);
     const clamped = Math.min(termBounds.max, Math.max(termBounds.min, parseInt(val, 10) || termBounds.min));
+    if (clamped !== termMonths) {
+      playSwitch(clamped > termMonths);
+    }
     setTermMonths(clamped);
     setMonthlyRate(calculateMonthlyRate(downPayment, clamped));
   };
@@ -238,6 +247,7 @@ export default function ContentDetail() {
         console.error("Supabase insert error (offers):", dbErr);
       }
 
+      playSuccess();
       setIsModalOpen(false);
       setFormData({ name: '', email: '', phone: '' });
       setTimeout(() => {
@@ -292,34 +302,35 @@ export default function ContentDetail() {
         <meta property="og:image" content={mainImage} />
         <meta property="twitter:card" content="summary_large_image" />
       </Helmet>
-      <div className="pt-20 min-h-screen pb-28 md:pb-20 bg-[#F7F5F0] text-[#111110]">
+      <div className="pt-20 min-h-screen pb-28 md:pb-20 bg-[var(--ag-bg)] text-[var(--ag-ink)] transition-colors duration-500">
         {/* Editorial Header & Gallery Stage */}
         <section className="max-w-7xl mx-auto px-6 md:px-10 pt-8 md:pt-12">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-[#6B6860] hover:text-[#111110] transition-colors mb-8"
+            onClick={() => playSwitch(false)}
+            className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-[var(--ag-muted)] hover:text-[var(--ag-ink)] transition-colors mb-8"
           >
             <span className="material-symbols-outlined text-[15px]">arrow_back</span>
             <span>{t('detail_back')}</span>
           </Link>
 
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[#E5E1D8]">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[var(--ag-border)]">
             <div>
               {displayContent.category && (
-                <p className="text-[11px] uppercase tracking-[0.22em] text-[#8F754F] font-medium mb-3">
+                <p className="text-[11px] uppercase tracking-[0.22em] text-[var(--ag-accent)] font-medium mb-3">
                   {displayContent.category}
                 </p>
               )}
-              <h1 className="font-editorial text-4xl sm:text-5xl md:text-6xl font-normal text-[#111110] leading-[1.06] tracking-[-0.02em]">
+              <h1 className="font-editorial text-4xl sm:text-5xl md:text-6xl font-normal text-[var(--ag-ink)] leading-[1.06] tracking-[-0.02em]">
                 {content.title}
               </h1>
             </div>
             {content.price && (
               <div className="lg:text-right">
-                <p className="text-[11px] uppercase tracking-[0.18em] text-[#6B6860] mb-1">
+                <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--ag-muted)] mb-1">
                   {t('detail_price')}
                 </p>
-                <p className="font-editorial text-3xl sm:text-4xl text-[#111110] tabular-nums">
+                <p className="font-editorial text-3xl sm:text-4xl text-[var(--ag-ink)] tabular-nums">
                   €{formatNumber(content.price)}
                 </p>
               </div>
@@ -329,22 +340,24 @@ export default function ContentDetail() {
           {/* Main Stage Photograph */}
           <div
             data-cursor={t('cursor_zoom')}
-            className="mt-8 bg-[#EFECE6] relative aspect-[16/10] md:aspect-[21/10] overflow-hidden group cursor-zoom-in"
+            className="atelier-artwork-stage atelier-artwork-frame mt-8 bg-[var(--ag-bg-elevated)] relative aspect-[16/10] md:aspect-[21/10] overflow-hidden group cursor-zoom-in"
           >
             <img
               src={mainImage}
               alt={content.title}
               onClick={() => {
+                playShutter(true);
                 setLightboxIdx(activeImageIdx);
                 setZoomLevel(1);
                 setPanPosition({ x: 0, y: 0 });
                 setLightboxOpen(true);
               }}
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+              className="atelier-artwork-img w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
             />
             <button
               type="button"
               onClick={() => {
+                playShutter(true);
                 setLightboxIdx(activeImageIdx);
                 setZoomLevel(1);
                 setPanPosition({ x: 0, y: 0 });
@@ -363,10 +376,13 @@ export default function ContentDetail() {
                 <button
                   key={idx}
                   type="button"
-                  onClick={() => setActiveImageIdx(idx)}
-                  className={`relative aspect-[16/10] overflow-hidden bg-[#EFECE6] transition-all border ${
+                  onClick={() => {
+                    playDetent(idx / Math.max(1, galleryImages.length - 1));
+                    setActiveImageIdx(idx);
+                  }}
+                  className={`relative aspect-[16/10] overflow-hidden bg-[var(--ag-bg-elevated)] transition-all border ${
                     idx === activeImageIdx
-                      ? 'border-[#111110] opacity-100'
+                      ? 'border-[var(--ag-ink)] opacity-100'
                       : 'border-transparent opacity-60 hover:opacity-100'
                   }`}
                 >
@@ -382,28 +398,28 @@ export default function ContentDetail() {
           {/* Left Column: Specs & Editorial Description */}
           <div className="lg:col-span-7 space-y-12">
             {/* Key Specs Hairline Grid */}
-            <div className="grid grid-cols-3 border-y border-[#E5E1D8] divide-x divide-[#E5E1D8] bg-white/60">
+            <div className="grid grid-cols-3 border-y border-[var(--ag-border)] divide-x divide-[var(--ag-border)] bg-[var(--ag-surface)]/70">
               <div className="py-6 px-4 sm:px-6">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[#6B6860] mb-1.5">
+                <p className="text-[10px] uppercase tracking-[0.18em] text-[var(--ag-muted)] mb-1.5">
                   {t('detail_first_reg')}
                 </p>
-                <p className="font-editorial text-2xl sm:text-3xl text-[#111110] tabular-nums">
+                <p className="font-editorial text-2xl sm:text-3xl text-[var(--ag-ink)] tabular-nums">
                   {content.year || '—'}
                 </p>
               </div>
               <div className="py-6 px-4 sm:px-6">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[#6B6860] mb-1.5">
+                <p className="text-[10px] uppercase tracking-[0.18em] text-[var(--ag-muted)] mb-1.5">
                   {t('detail_mileage')}
                 </p>
-                <p className="font-editorial text-2xl sm:text-3xl text-[#111110] tabular-nums">
+                <p className="font-editorial text-2xl sm:text-3xl text-[var(--ag-ink)] tabular-nums">
                   {content.mileage ? `${formatNumber(content.mileage)} km` : '—'}
                 </p>
               </div>
               <div className="py-6 px-4 sm:px-6">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[#6B6860] mb-1.5">
+                <p className="text-[10px] uppercase tracking-[0.18em] text-[var(--ag-muted)] mb-1.5">
                   {t('detail_gear')}
                 </p>
-                <p className="font-editorial text-2xl sm:text-3xl text-[#111110]">
+                <p className="font-editorial text-2xl sm:text-3xl text-[var(--ag-ink)]">
                   {t('detail_automatic')}
                 </p>
               </div>
@@ -411,24 +427,24 @@ export default function ContentDetail() {
 
             {/* Description */}
             <div className="space-y-5">
-              <p className="text-[11px] uppercase tracking-[0.2em] text-[#8F754F] font-medium">
+              <p className="text-[11px] uppercase tracking-[0.2em] text-[var(--ag-accent)] font-medium">
                 {t('detail_description')}
               </p>
-              <p className="text-[15px] text-[#3B3A36] leading-[1.8] whitespace-pre-wrap">
+              <p className="text-[15px] text-[var(--ag-ink-soft)] leading-[1.8] whitespace-pre-wrap">
                 {displayContent.body || displayContent.summary || t('detail_no_desc')}
               </p>
             </div>
 
             {/* Features */}
             {displayContent.features && Array.isArray(displayContent.features) && displayContent.features.length > 0 && (
-              <div className="pt-8 border-t border-[#E5E1D8] space-y-5">
-                <p className="text-[11px] uppercase tracking-[0.2em] text-[#8F754F] font-medium">
+              <div className="pt-8 border-t border-[var(--ag-border)] space-y-5">
+                <p className="text-[11px] uppercase tracking-[0.2em] text-[var(--ag-accent)] font-medium">
                   {t('detail_highlights')}
                 </p>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-8">
                   {displayContent.features.map((feature, idx) => (
-                    <li key={idx} className="flex items-center gap-3 text-sm text-[#111110] pb-2.5 border-b border-[#E5E1D8]/70">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#8F754F] shrink-0"></span>
+                    <li key={idx} className="flex items-center gap-3 text-sm text-[var(--ag-ink)] pb-2.5 border-b border-[var(--ag-border)]/70">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--ag-accent)] shrink-0"></span>
                       <span>{feature}</span>
                     </li>
                   ))}
@@ -442,7 +458,7 @@ export default function ContentDetail() {
                 {displayContent.tags.map((tag, idx) => (
                   <span
                     key={idx}
-                    className="border border-[#DDD8CE] bg-white/70 text-[#6B6860] text-[11px] uppercase tracking-[0.14em] px-3.5 py-1.5"
+                    className="border border-[var(--ag-border-strong)] bg-[var(--ag-surface)] text-[var(--ag-muted)] text-[11px] uppercase tracking-[0.14em] px-3.5 py-1.5"
                   >
                     {tag}
                   </span>
@@ -451,22 +467,22 @@ export default function ContentDetail() {
             )}
           </div>
 
-          {/* Right Column: Warm Gallery Financing Atelier */}
+          {/* Right Column: Financing Atelier */}
           <div className="lg:col-span-5">
-            <div className="bg-white border border-[#E5E1D8] p-7 sm:p-9 lg:sticky lg:top-28">
-              <p className="text-[11px] uppercase tracking-[0.22em] text-[#8F754F] font-medium mb-2">
+            <div className="bg-[var(--ag-surface)] border border-[var(--ag-border)] p-7 sm:p-9 lg:sticky lg:top-28 transition-colors">
+              <p className="text-[11px] uppercase tracking-[0.22em] text-[var(--ag-accent)] font-medium mb-2">
                 {t('detail_finance_plan')}
               </p>
-              <h2 className="font-editorial text-3xl text-[#111110] mb-8">
+              <h2 className="font-editorial text-3xl text-[var(--ag-ink)] mb-8">
                 {t('detail_fin_details')}
               </h2>
 
               <div className="space-y-6">
-                <div className="flex justify-between items-baseline border-b border-[#E5E1D8] pb-4">
-                  <span className="text-[11px] uppercase tracking-[0.16em] text-[#6B6860]">
+                <div className="flex justify-between items-baseline border-b border-[var(--ag-border)] pb-4">
+                  <span className="text-[11px] uppercase tracking-[0.16em] text-[var(--ag-muted)]">
                     {t('detail_price')}
                   </span>
-                  <span className="font-editorial text-3xl text-[#111110] tabular-nums">
+                  <span className="font-editorial text-3xl text-[var(--ag-ink)] tabular-nums">
                     {content.price ? `€${formatNumber(content.price)}` : '—'}
                   </span>
                 </div>
@@ -475,9 +491,9 @@ export default function ContentDetail() {
                   <>
                     <div className="space-y-6 pt-1">
                       <div>
-                        <div className="flex justify-between text-[11px] uppercase tracking-[0.15em] text-[#6B6860] mb-3">
+                        <div className="flex justify-between text-[11px] uppercase tracking-[0.15em] text-[var(--ag-muted)] mb-3">
                           <span>{t('detail_down_payment')}</span>
-                          <span className="text-[#111110] font-medium tabular-nums">
+                          <span className="text-[var(--ag-ink)] font-medium tabular-nums">
                             €{formatNumber(downPayment)} ({downPercent}%)
                           </span>
                         </div>
@@ -488,18 +504,18 @@ export default function ContentDetail() {
                           step={500}
                           value={downPayment}
                           onChange={(e) => handleDownPaymentChange(parseFloat(e.target.value))}
-                          className="w-full h-1 bg-[#E5E1D8] appearance-none cursor-pointer accent-[#111110]"
+                          className="w-full h-1 bg-[var(--ag-border-strong)] appearance-none cursor-pointer accent-[var(--ag-accent)]"
                         />
-                        <div className="flex justify-between text-[10px] tracking-[0.06em] text-[#6B6860] mt-2 tabular-nums">
+                        <div className="flex justify-between text-[10px] tracking-[0.06em] text-[var(--ag-muted)] mt-2 tabular-nums">
                           <span>Min %10 (€{formatNumber(downBounds.min)})</span>
                           <span>Max %80 (€{formatNumber(downBounds.max)})</span>
                         </div>
                       </div>
 
                       <div>
-                        <div className="flex justify-between text-[11px] uppercase tracking-[0.15em] text-[#6B6860] mb-3">
+                        <div className="flex justify-between text-[11px] uppercase tracking-[0.15em] text-[var(--ag-muted)] mb-3">
                           <span>{t('detail_term')}</span>
-                          <span className="text-[#111110] font-medium tabular-nums">
+                          <span className="text-[var(--ag-ink)] font-medium tabular-nums">
                             {termMonths} {t('card_months')}
                           </span>
                         </div>
@@ -511,22 +527,22 @@ export default function ContentDetail() {
                               onClick={() => handleTermChange(term)}
                               className={`flex-1 min-w-[44px] py-2 text-xs tabular-nums transition-colors border ${
                                 termMonths === term
-                                  ? 'bg-[#111110] text-[#F7F5F0] border-[#111110]'
-                                  : 'bg-[#F7F5F0] text-[#6B6860] border-[#E5E1D8] hover:border-[#111110] hover:text-[#111110]'
+                                  ? 'bg-[var(--ag-btn-bg)] text-[var(--ag-btn-ink)] border-[var(--ag-btn-bg)]'
+                                  : 'bg-[var(--ag-bg)] text-[var(--ag-muted)] border-[var(--ag-border)] hover:border-[var(--ag-ink)] hover:text-[var(--ag-ink)]'
                               }`}
                             >
                               {term}
                             </button>
                           ))}
                         </div>
-                        <p className="text-[10px] tracking-[0.06em] text-[#6B6860] mt-2 tabular-nums">
+                        <p className="text-[10px] tracking-[0.06em] text-[var(--ag-muted)] mt-2 tabular-nums">
                           {termBounds.min} – {termBounds.max} {t('card_months')}
                         </p>
                       </div>
                     </div>
 
                     {/* Obsidian Summary Card */}
-                    <div className="bg-[#111110] text-[#F7F5F0] p-7">
+                    <div className="bg-[#111110] border border-[var(--ag-border)] text-[#F7F5F0] p-7">
                       <p className="text-[10px] uppercase tracking-[0.2em] text-[#C8B28E] mb-2">
                         {t('detail_monthly_rate')}
                       </p>
@@ -559,23 +575,29 @@ export default function ContentDetail() {
                     <div className="space-y-3 pt-2">
                       <button
                         type="button"
-                        onClick={() => setIsModalOpen(true)}
-                        className="w-full bg-[#111110] hover:bg-[#2A2926] text-[#F7F5F0] py-4 text-[11px] uppercase tracking-[0.22em] transition-colors"
+                        onClick={() => {
+                          playChime();
+                          setIsModalOpen(true);
+                        }}
+                        className="w-full bg-[var(--ag-btn-bg)] hover:bg-[var(--ag-btn-hover)] text-[var(--ag-btn-ink)] py-4 text-[11px] uppercase tracking-[0.22em] transition-colors"
                       >
                         {t('detail_request_btn')}
                       </button>
-                      <p className="text-center text-xs text-[#6B6860]">{t('detail_included_services')}</p>
+                      <p className="text-center text-xs text-[var(--ag-muted)]">{t('detail_included_services')}</p>
                     </div>
                   </>
                 ) : (
                   <div className="space-y-4 pt-2">
-                    <div className="bg-[#F7F5F0] p-6 border border-[#E5E1D8] text-center text-[#6B6860] text-xs uppercase tracking-[0.16em]">
+                    <div className="bg-[var(--ag-bg)] p-6 border border-[var(--ag-border)] text-center text-[var(--ag-muted)] text-xs uppercase tracking-[0.16em]">
                       {t('detail_price_on_request')}
                     </div>
                     <button
                       type="button"
-                      onClick={() => setIsModalOpen(true)}
-                      className="w-full bg-[#111110] hover:bg-[#2A2926] text-[#F7F5F0] py-4 text-[11px] uppercase tracking-[0.22em] transition-colors"
+                      onClick={() => {
+                        playChime();
+                        setIsModalOpen(true);
+                      }}
+                      className="w-full bg-[var(--ag-btn-bg)] hover:bg-[var(--ag-btn-hover)] text-[var(--ag-btn-ink)] py-4 text-[11px] uppercase tracking-[0.22em] transition-colors"
                     >
                       {t('detail_request_btn')}
                     </button>
@@ -587,11 +609,14 @@ export default function ContentDetail() {
         </div>
 
         {/* Sticky Mobile Action */}
-        <div className="md:hidden fixed bottom-0 left-0 w-full p-4 bg-[#F7F5F0]/95 backdrop-blur-md border-t border-[#E5E1D8] z-40">
+        <div className="md:hidden fixed bottom-0 left-0 w-full p-4 bg-[var(--ag-nav-bg)] backdrop-blur-md border-t border-[var(--ag-border)] z-40">
           <button
             type="button"
-            onClick={() => setIsModalOpen(true)}
-            className="w-full bg-[#111110] text-[#F7F5F0] py-3.5 text-[11px] uppercase tracking-[0.2em]"
+            onClick={() => {
+              playChime();
+              setIsModalOpen(true);
+            }}
+            className="w-full bg-[var(--ag-btn-bg)] text-[var(--ag-btn-ink)] py-3.5 text-[11px] uppercase tracking-[0.2em]"
           >
             {parseFloat(content.price) > 0
               ? `${t('detail_request_btn')} (€${monthlyRate ? formatNumber(monthlyRate) : '0'}/${t('card_months')})`
@@ -601,72 +626,81 @@ export default function ContentDetail() {
 
         {/* Offer Request Modal */}
         {isModalOpen && (
-          <div className="fixed inset-0 bg-[#111110]/55 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-[#FFFFFF] max-w-md w-full p-8 sm:p-10 border border-[#E5E1D8] shadow-2xl relative">
+          <div className="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-[var(--ag-surface)] max-w-md w-full p-8 sm:p-10 border border-[var(--ag-border)] shadow-2xl relative">
               <button
                 type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="absolute top-6 right-6 text-[#6B6860] hover:text-[#111110] transition-colors"
+                onClick={() => {
+                  playSwitch(false);
+                  setIsModalOpen(false);
+                }}
+                className="absolute top-6 right-6 text-[var(--ag-muted)] hover:text-[var(--ag-ink)] transition-colors"
                 aria-label="Kapat"
               >
                 <span className="material-symbols-outlined text-xl">close</span>
               </button>
-              <p className="text-[10px] uppercase tracking-[0.22em] text-[#8F754F] mb-2">
+              <p className="text-[10px] uppercase tracking-[0.22em] text-[var(--ag-accent)] mb-2">
                 {t('detail_private_consulting')}
               </p>
-              <h2 className="font-editorial text-3xl text-[#111110] mb-2">{t('form_title')}</h2>
-              <p className="text-[#6B6860] text-sm mb-8">{t('form_desc')}</p>
+              <h2 className="font-editorial text-3xl text-[var(--ag-ink)] mb-2">{t('form_title')}</h2>
+              <p className="text-[var(--ag-muted)] text-sm mb-8">{t('form_desc')}</p>
 
               <form onSubmit={handleRequest} className="space-y-5">
                 <div>
-                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6B6860] mb-2">
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[var(--ag-muted)] mb-2">
                     {t('form_name')}
                   </label>
                   <input
                     type="text"
                     required
                     value={formData.name}
+                    onFocus={playTap}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full bg-[#F7F5F0] border border-[#E5E1D8] px-4 py-3 text-sm text-[#111110] focus:outline-none focus:border-[#111110] transition-colors"
+                    className="w-full bg-[var(--ag-bg)] border border-[var(--ag-border)] px-4 py-3 text-sm text-[var(--ag-ink)] focus:outline-none focus:border-[var(--ag-ink)] transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6B6860] mb-2">
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[var(--ag-muted)] mb-2">
                     {t('form_email')}
                   </label>
                   <input
                     type="email"
                     required
                     value={formData.email}
+                    onFocus={playTap}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full bg-[#F7F5F0] border border-[#E5E1D8] px-4 py-3 text-sm text-[#111110] focus:outline-none focus:border-[#111110] transition-colors"
+                    className="w-full bg-[var(--ag-bg)] border border-[var(--ag-border)] px-4 py-3 text-sm text-[var(--ag-ink)] focus:outline-none focus:border-[var(--ag-ink)] transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[#6B6860] mb-2">
+                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[var(--ag-muted)] mb-2">
                     {t('form_phone')}
                   </label>
                   <input
                     type="tel"
                     required
                     value={formData.phone}
+                    onFocus={playTap}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full bg-[#F7F5F0] border border-[#E5E1D8] px-4 py-3 text-sm text-[#111110] focus:outline-none focus:border-[#111110] transition-colors"
+                    className="w-full bg-[var(--ag-bg)] border border-[var(--ag-border)] px-4 py-3 text-sm text-[var(--ag-ink)] focus:outline-none focus:border-[var(--ag-ink)] transition-colors"
                   />
                 </div>
 
                 <div className="pt-4 flex gap-3">
                   <button
                     type="button"
-                    onClick={() => setIsModalOpen(false)}
-                    className="flex-1 px-4 py-3.5 border border-[#E5E1D8] text-[#111110] hover:bg-[#F7F5F0] transition-colors text-[11px] uppercase tracking-[0.18em]"
+                    onClick={() => {
+                      playSwitch(false);
+                      setIsModalOpen(false);
+                    }}
+                    className="flex-1 px-4 py-3.5 border border-[var(--ag-border)] text-[var(--ag-ink)] hover:bg-[var(--ag-bg)] transition-colors text-[11px] uppercase tracking-[0.18em]"
                   >
                     {t('form_cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="flex-1 bg-[#111110] text-[#F7F5F0] px-4 py-3.5 hover:bg-[#2A2926] transition-colors text-[11px] uppercase tracking-[0.18em] disabled:opacity-50"
+                    className="flex-1 bg-[var(--ag-btn-bg)] text-[var(--ag-btn-ink)] px-4 py-3.5 hover:bg-[var(--ag-btn-hover)] transition-colors text-[11px] uppercase tracking-[0.18em] disabled:opacity-50"
                   >
                     {isSubmitting ? t('detail_sending') : t('form_submit')}
                   </button>
@@ -681,13 +715,13 @@ export default function ContentDetail() {
           <div
             className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
             style={{ zIndex: 10000 }}
-            onClick={(e) => { if (e.target === e.currentTarget) { setLightboxOpen(false); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); } }}
+            onClick={(e) => { if (e.target === e.currentTarget) { playShutter(false); setLightboxOpen(false); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); } }}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') { setLightboxOpen(false); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }
-              if (e.key === 'ArrowRight') { setLightboxIdx(prev => (prev + 1) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }
-              if (e.key === 'ArrowLeft') { setLightboxIdx(prev => (prev - 1 + galleryImages.length) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }
-              if (e.key === '+' || e.key === '=') setZoomLevel(prev => Math.min(prev + 0.5, 3));
-              if (e.key === '-') setZoomLevel(prev => Math.max(prev - 0.5, 1));
+              if (e.key === 'Escape') { playShutter(false); setLightboxOpen(false); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }
+              if (e.key === 'ArrowRight') { playDetent(0.7); setLightboxIdx(prev => (prev + 1) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }
+              if (e.key === 'ArrowLeft') { playDetent(0.3); setLightboxIdx(prev => (prev - 1 + galleryImages.length) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }
+              if (e.key === '+' || e.key === '=') { playDetent(0.8); setZoomLevel(prev => Math.min(prev + 0.5, 3)); }
+              if (e.key === '-') { playDetent(0.2); setZoomLevel(prev => Math.max(prev - 0.5, 1)); }
             }}
             tabIndex={0}
             ref={(el) => el && el.focus()}
@@ -697,7 +731,7 @@ export default function ContentDetail() {
               {/* Zoom Controls */}
               <div className="flex items-center gap-1 bg-black/50 backdrop-blur-md rounded-full px-2 py-1 border border-white/10">
                 <button
-                  onClick={() => { setZoomLevel(prev => Math.max(prev - 0.5, 1)); setPanPosition({ x: 0, y: 0 }); }}
+                  onClick={() => { playDetent(0.25); setZoomLevel(prev => Math.max(prev - 0.5, 1)); setPanPosition({ x: 0, y: 0 }); }}
                   className="w-8 h-8 flex items-center justify-center text-white/80 hover:text-white transition-colors rounded-full hover:bg-white/10"
                   title="Zoom Out"
                 >
@@ -705,7 +739,7 @@ export default function ContentDetail() {
                 </button>
                 <span className="text-white/70 text-xs font-label-caps min-w-[40px] text-center">{Math.round(zoomLevel * 100)}%</span>
                 <button
-                  onClick={() => setZoomLevel(prev => Math.min(prev + 0.5, 3))}
+                  onClick={() => { playDetent(0.75); setZoomLevel(prev => Math.min(prev + 0.5, 3)); }}
                   className="w-8 h-8 flex items-center justify-center text-white/80 hover:text-white transition-colors rounded-full hover:bg-white/10"
                   title="Zoom In"
                 >
@@ -713,7 +747,7 @@ export default function ContentDetail() {
                 </button>
                 {zoomLevel > 1 && (
                   <button
-                    onClick={() => { setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
+                    onClick={() => { playTap(); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
                     className="w-8 h-8 flex items-center justify-center text-white/80 hover:text-white transition-colors rounded-full hover:bg-white/10"
                     title="Reset"
                   >
@@ -723,7 +757,7 @@ export default function ContentDetail() {
               </div>
               {/* Close */}
               <button
-                onClick={() => { setLightboxOpen(false); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
+                onClick={() => { playShutter(false); setLightboxOpen(false); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
                 className="w-10 h-10 flex items-center justify-center bg-black/50 backdrop-blur-md text-white/80 hover:text-white rounded-full border border-white/10 hover:bg-white/10 transition-all"
               >
                 <span className="material-symbols-outlined">close</span>
@@ -739,13 +773,13 @@ export default function ContentDetail() {
             {galleryImages.length > 1 && (
               <>
                 <button
-                  onClick={(e) => { e.stopPropagation(); setLightboxIdx(prev => (prev - 1 + galleryImages.length) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
+                  onClick={(e) => { e.stopPropagation(); playDetent(0.3); setLightboxIdx(prev => (prev - 1 + galleryImages.length) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
                   className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-black/40 backdrop-blur-md text-white/70 hover:text-white rounded-full border border-white/10 hover:bg-white/10 transition-all z-10"
                 >
                   <span className="material-symbols-outlined text-2xl">chevron_left</span>
                 </button>
                 <button
-                  onClick={(e) => { e.stopPropagation(); setLightboxIdx(prev => (prev + 1) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
+                  onClick={(e) => { e.stopPropagation(); playDetent(0.7); setLightboxIdx(prev => (prev + 1) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
                   className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-black/40 backdrop-blur-md text-white/70 hover:text-white rounded-full border border-white/10 hover:bg-white/10 transition-all z-10"
                 >
                   <span className="material-symbols-outlined text-2xl">chevron_right</span>
@@ -801,7 +835,7 @@ export default function ContentDetail() {
                 {galleryImages.map((img, idx) => (
                   <div
                     key={idx}
-                    onClick={(e) => { e.stopPropagation(); setLightboxIdx(idx); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
+                    onClick={(e) => { e.stopPropagation(); playDetent(idx / Math.max(1, galleryImages.length - 1)); setLightboxIdx(idx); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
                     className={`w-14 h-10 rounded-lg overflow-hidden cursor-pointer transition-all flex-shrink-0 border-2 ${
                       idx === lightboxIdx ? 'border-white opacity-100 shadow-lg' : 'border-transparent opacity-50 hover:opacity-80'
                     }`}

@@ -1,9 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../LanguageContext';
+import { useAtelier } from '../AtelierContext';
 
 export default function Services() {
   const { t } = useLanguage();
+  const { playNavigate, playHover } = useAtelier();
 
   const services = [
     { num: '01', title: t('srv1_title'), desc: t('srv1_desc') },
@@ -40,6 +42,7 @@ export default function Services() {
             </p>
             <Link
               to="/"
+              onClick={() => playNavigate()}
               className="inline-flex items-center gap-2 bg-[var(--ag-btn-bg)] text-[var(--ag-btn-ink)] px-7 py-3.5 text-[11px] uppercase tracking-[0.2em] hover:bg-[var(--ag-btn-hover)] transition-colors"
             >
               <span>{t('hero_services_btn1')}</span>
@@ -79,6 +82,7 @@ export default function Services() {
             {services.map((srv) => (
               <div
                 key={srv.num}
+                onMouseEnter={playHover}
                 className="p-8 sm:p-10 bg-[var(--ag-surface)]/80 hover:bg-[var(--ag-surface)] transition-colors border-r border-b border-[var(--ag-border)] flex flex-col justify-between min-h-[250px]"
               >
                 <span className="text-[11px] uppercase tracking-[0.22em] text-[var(--ag-accent)] font-medium">
@@ -94,6 +98,8 @@ export default function Services() {
             {/* 6th Cell: Obsidian Concierge Invitation (completes the 3x2 grid) */}
             <Link
               to="/"
+              onClick={() => playNavigate()}
+              onMouseEnter={playHover}
               data-cursor={t('cursor_inspect')}
               className="p-8 sm:p-10 bg-[#111110] text-[#F7F5F0] border-r border-b border-[var(--ag-border)] flex flex-col justify-between min-h-[250px] group"
             >

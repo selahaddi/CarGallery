@@ -9,6 +9,7 @@ import Services from './pages/Services';
 import ContentDetail from './pages/ContentDetail';
 import { LanguageProvider } from './LanguageContext';
 import { SidebarProvider } from './SidebarContext';
+import { AtelierProvider } from './AtelierContext';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -57,11 +58,13 @@ function Layout() {
 function App() {
   return (
     <LanguageProvider>
-      <SidebarProvider>
-        <Router>
-          <Layout />
-        </Router>
-      </SidebarProvider>
+      <AtelierProvider>
+        <SidebarProvider>
+          <Router>
+            <Layout />
+          </Router>
+        </SidebarProvider>
+      </AtelierProvider>
     </LanguageProvider>
   );
 }

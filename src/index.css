@@ -5,10 +5,45 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --ag-bg: #F7F5F0;
+  --ag-bg-elevated: #EFECE6;
+  --ag-surface: #FFFFFF;
+  --ag-surface-translucent: rgba(255, 255, 255, 0.72);
+  --ag-nav-bg: rgba(247, 245, 240, 0.94);
+  --ag-ink: #111110;
+  --ag-ink-soft: #3B3A36;
+  --ag-muted: #6B6860;
+  --ag-border: #E5E1D8;
+  --ag-border-strong: #DDD8CE;
+  --ag-accent: #8F754F;
+  --ag-btn-bg: #111110;
+  --ag-btn-ink: #F7F5F0;
+  --ag-btn-hover: #2A2926;
+}
+
+html[data-atelier="night"] {
+  --ag-bg: #0B0B0A;
+  --ag-bg-elevated: #131210;
+  --ag-surface: #161513;
+  --ag-surface-translucent: rgba(22, 21, 19, 0.84);
+  --ag-nav-bg: rgba(11, 11, 10, 0.92);
+  --ag-ink: #F4F1EA;
+  --ag-ink-soft: #D6D1C7;
+  --ag-muted: #9A958B;
+  --ag-border: #25231F;
+  --ag-border-strong: #35322C;
+  --ag-accent: #C8B28E;
+  --ag-btn-bg: #F4F1EA;
+  --ag-btn-ink: #0B0B0A;
+  --ag-btn-hover: #DDD6C7;
+}
+
 @layer base {
   body {
-    background-color: #F7F5F0;
-    color: #111110;
+    background-color: var(--ag-bg);
+    color: var(--ag-ink);
+    transition: background-color 0.55s ease, color 0.45s ease;
     @apply font-body-md antialiased overflow-x-clip selection:bg-[#111110] selection:text-[#F7F5F0];
   }
 }
@@ -19,6 +54,67 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Museum Ceiling & Cursor Spotlight Overlay (Night Atelier Mode) */
+.atelier-spotlight-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.65s ease;
+  background:
+    radial-gradient(
+      620px circle at var(--spot-x, 50vw) var(--spot-y, 42vh),
+      rgba(255, 236, 200, 0.11) 0%,
+      rgba(200, 178, 142, 0.035) 38%,
+      rgba(0, 0, 0, 0.36) 100%
+    );
+}
+
+.atelier-spotlight-overlay.is-active {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .atelier-spotlight-overlay {
+    background:
+      radial-gradient(
+        85vw circle at 50vw 36vh,
+        rgba(255, 236, 200, 0.09) 0%,
+        rgba(0, 0, 0, 0.32) 100%
+      );
+  }
+}
+
+/* Museum Chiaroscuro Artwork Illumination in Night Mode */
+html[data-atelier="night"] .atelier-artwork-img {
+  filter: brightness(0.84) contrast(1.04);
+  transition: transform 0.7s ease-out, filter 0.55s ease;
+}
+
+html[data-atelier="night"] .group:hover .atelier-artwork-img,
+html[data-atelier="night"] .atelier-artwork-stage:hover .atelier-artwork-img {
+  filter: brightness(1.05) contrast(1.03);
+}
+
+html[data-atelier="night"] .atelier-artwork-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    80% 65% at 50% 0%,
+    rgba(255, 241, 214, 0.14) 0%,
+    transparent 70%
+  );
+  opacity: 0.55;
+  transition: opacity 0.5s ease;
+}
+
+html[data-atelier="night"] .group:hover .atelier-artwork-frame::after {
+  opacity: 0.95;
 }
 
 @layer utilities {

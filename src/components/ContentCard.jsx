@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../LanguageContext';
+import { useAtelier } from '../AtelierContext';
 
 export default function ContentCard({ content }) {
   const { language, t } = useLanguage();
+  const { playNavigate } = useAtelier();
   const imageUrl =
     content.image_url ||
     (content.images && content.images.length > 0
@@ -25,15 +27,19 @@ export default function ContentCard({ content }) {
   ].filter(Boolean);
 
   return (
-    <Link to={itemUrl} className="block group cursor-pointer" data-cursor={t('cursor_inspect')}>
+    <Link
+      to={itemUrl}
+      onClick={() => playNavigate()}
+      className="block group cursor-pointer"
+      data-cursor={t('cursor_inspect')}
+    >
       <article className="bg-transparent transition-colors">
-        {/* Clean Editorial Photograph */}
-        <div className="aspect-[16/10] bg-[#EFECE6] relative overflow-hidden">
+        <div className="atelier-artwork-frame aspect-[16/10] bg-[var(--ag-bg-elevated)] relative overflow-hidden">
           <img
             alt={content.title}
             src={imageUrl}
             loading="lazy"
-            className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]"
+            className="atelier-artwork-img w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]"
           />
           {!content.status && (
             <div className="absolute top-4 left-4 bg-[#111110]/85 text-[#F7F5F0] px-3 py-1 text-[10px] uppercase tracking-[0.2em]">
@@ -42,43 +48,42 @@ export default function ContentCard({ content }) {
           )}
         </div>
 
-        {/* Quiet Metadata & Pricing */}
         <div className="pt-5 pb-2">
           <div className="flex items-baseline justify-between gap-4">
-            <h3 className="font-editorial text-[28px] md:text-[32px] font-medium text-[#111110] leading-tight tracking-[-0.01em] group-hover:text-[#8F754F] transition-colors line-clamp-1">
+            <h3 className="font-editorial text-[28px] md:text-[32px] font-medium text-[var(--ag-ink)] leading-tight tracking-[-0.01em] group-hover:text-[var(--ag-accent)] transition-colors line-clamp-1">
               {content.title}
             </h3>
             {content.price && (
-              <span className="text-sm md:text-base font-medium text-[#111110] tabular-nums whitespace-nowrap">
+              <span className="text-sm md:text-base font-medium text-[var(--ag-ink)] tabular-nums whitespace-nowrap">
                 €{formatNumber(content.price)}
               </span>
             )}
           </div>
 
-          <p className="text-xs tracking-[0.06em] text-[#6B6860] mt-1.5 truncate">
+          <p className="text-xs tracking-[0.06em] text-[var(--ag-muted)] mt-1.5 truncate">
             {metaParts.join('  ·  ')}
           </p>
 
-          <div className="mt-5 pt-4 border-t border-[#E5E1D8] flex items-center justify-between gap-4">
+          <div className="mt-5 pt-4 border-t border-[var(--ag-border)] flex items-center justify-between gap-4">
             <div className="flex items-baseline gap-2">
               {content.monthly_rate ? (
                 <>
-                  <span className="text-[11px] uppercase tracking-[0.14em] text-[#6B6860]">
+                  <span className="text-[11px] uppercase tracking-[0.14em] text-[var(--ag-muted)]">
                     {t('card_rate')}
                   </span>
-                  <span className="text-sm font-medium text-[#111110] tabular-nums">
+                  <span className="text-sm font-medium text-[var(--ag-ink)] tabular-nums">
                     €{formatNumber(content.monthly_rate)}
                     {content.term_months ? ` / ${content.term_months} ${t('card_months')}` : ''}
                   </span>
                 </>
               ) : (
-                <span className="text-[11px] uppercase tracking-[0.14em] text-[#6B6860]">
+                <span className="text-[11px] uppercase tracking-[0.14em] text-[var(--ag-muted)]">
                   {t('card_ask')}
                 </span>
               )}
             </div>
 
-            <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-[#111110] group-hover:text-[#8F754F] transition-colors">
+            <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-[var(--ag-ink)] group-hover:text-[var(--ag-accent)] transition-colors">
               <span>{t('card_configure')}</span>
               <span className="material-symbols-outlined text-[15px] transition-transform duration-300 group-hover:translate-x-1">
                 arrow_forward
