@@ -40,6 +40,7 @@ Tümünü tek seferde başlatmak için: `./hepsini_baslat.sh`
 - Varsayılan dil **Almanca**; tarayıcı dili DE/EN/FR/TR ise otomatik seçilir, `?lang=xx` ile zorlanabilir.
 - Arayüz metinleri: `src/translations.js` (eksik anahtar → İngilizce → Türkçe).
 - Araç açıklamaları Türkçe girilir, diğer dillere otomatik çevrilip önbelleğe alınır (`/api/translate`).
+- Yeni araç ekledikten sonra `npm run server` açıkken `npm run translations` çalıştırın: çeviriler `yedekler/translations_cache.json` dosyasına aktarılır ve canlıda (Vercel) kullanılır. Ücretsiz çeviri servisinin günlük sınırı dolarsa kalanlar ertesi gün tamamlanır.
 - Fiyatlar her dilde Euro, biçim dile göre (`185.000 €`, `185 000 €`, `€185.000`).
 
 ## Derleme & SEO

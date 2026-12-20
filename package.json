@@ -15,7 +15,8 @@
     "preview": "vite preview",
     "preview:panel": "vite preview --config vite.panel.config.js --port 5174",
     "n8n": "vite --open /n8n-panel",
-    "sitemap": "node scripts/generate_sitemap.js"
+    "sitemap": "node scripts/generate_sitemap.js",
+    "translations": "node scripts/sync_translations.js"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
