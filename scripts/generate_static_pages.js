@@ -12,7 +12,7 @@ const supabaseKey = envConfig.VITE_SUPABASE_ANON_KEY;
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 // Ensure the HTML output directory exists
-const outputDir = path.resolve('HTML');
+const outputDir = path.resolve('arsiv', 'statik-html');
 if (!fs.existsSync(outputDir)) {
   fs.mkdirSync(outputDir, { recursive: true });
 }
@@ -693,7 +693,7 @@ async function run() {
             <div class="glass-card rounded-2xl overflow-hidden border border-outline-variant/10 hover:border-primary-container/40 transition-all duration-300 flex flex-col group h-full">
               <!-- Image Container -->
               <div class="relative aspect-[16/10] overflow-hidden bg-background">
-                <img src="\${item.image_url}" alt="\&quot;\${item.title}\&quot;" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                <img src="\${item.image_url}" alt="\${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
                 <div class="absolute inset-0 bg-gradient-to-t from-background-deep via-transparent to-transparent opacity-80"></div>
                 <div class="absolute top-4 left-4 flex gap-2">
                   <span class="bg-primary-container text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm" data-t="card_promo">PROMO</span>

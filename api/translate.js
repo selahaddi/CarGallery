@@ -14,7 +14,7 @@ function loadCache() {
   } catch (err) {
     console.warn('Translation cache load error:', err.message);
   }
-  cachedDict = { en: {}, de: {} };
+  cachedDict = { en: {}, de: {}, fr: {} };
   return cachedDict;
 }
 
@@ -54,7 +54,7 @@ export default async function handler(req, res) {
 
   try {
     const { targetLang, texts } = req.body || {};
-    if (!targetLang || !['en', 'de', 'tr'].includes(targetLang)) {
+    if (!targetLang || !['en', 'de', 'fr', 'tr'].includes(targetLang)) {
       return res.status(400).json({ error: 'Invalid targetLang' });
     }
     if (!Array.isArray(texts)) {

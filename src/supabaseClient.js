@@ -274,6 +274,24 @@ export const supabase = {
         return { data: { session: null }, error: null };
       }
 
+      // Token'ı sunucuda doğrula (süresi dolmuş/geçersiz oturumla panel açılmasın)
+      try {
+        const resp = await fetch(`${API_BASE}/auth/session`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (!data.session) {
+            localStorage.removeItem('galeri_token');
+            localStorage.removeItem('galeri_user');
+            return { data: { session: null }, error: null };
+          }
+          return { data: { session: data.session }, error: null };
+        }
+      } catch {
+        // Ağ hatası: yerel bilgilerle devam et, yazma işlemleri sunucuda yine doğrulanır
+      }
+
       try {
         const user = userStr ? JSON.parse(userStr) : { email: 'admin' };
         const session = { access_token: token, user };
@@ -319,7 +337,7 @@ export const supabase = {
   },
 
   storage: {
-    from(_bucket) {
+    from() {
       return {
         async upload(fileName, file) {
           try {
@@ -372,7 +390,9 @@ export const supabase = {
       subscribe() {
         if (typeof window !== 'undefined' && window.EventSource) {
           try {
-            eventSource = new EventSource(`${API_BASE}/realtime/stream`);
+            const token = localStorage.getItem('galeri_token');
+            if (!token) return chObj; // Canlı teklif akışı yalnızca yöneticiler içindir
+            eventSource = new EventSource(`${API_BASE}/realtime/stream?token=${encodeURIComponent(token)}`);
             eventSource.onmessage = (event) => {
               try {
                 const payload = JSON.parse(event.data);

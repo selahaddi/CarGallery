@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../LanguageContext';
 import { useAtelier } from '../AtelierContext';
+import Icon from './Icon';
 
 export default function ExhibitionGallery({ items }) {
-  const { language, t } = useLanguage();
+  const { language, t, formatPrice } = useLanguage();
   const { playDetent, playNavigate } = useAtelier();
   const runwayRef = useRef(null);
   const trackRef = useRef(null);
@@ -24,8 +25,8 @@ export default function ExhibitionGallery({ items }) {
       if (num === null || num === undefined) return '';
       const parsed = parseFloat(num);
       if (isNaN(parsed)) return num;
-      const localeMap = { tr: 'tr-TR', en: 'en-US', de: 'de-DE' };
-      return parsed.toLocaleString(localeMap[language] || 'tr-TR');
+      const localeMap = { tr: 'tr-TR', en: 'en-IE', de: 'de-DE', fr: 'fr-FR' };
+      return parsed.toLocaleString(localeMap[language] || 'de-DE');
     },
     [language]
   );
@@ -229,21 +230,19 @@ export default function ExhibitionGallery({ items }) {
                         <div className="col-span-5 text-right space-y-1.5">
                           {item.price && (
                             <p className="font-editorial text-2xl lg:text-3xl text-[var(--ag-ink)] tabular-nums leading-none">
-                              €{formatNumber(item.price)}
+                              {formatPrice(item.price)}
                             </p>
                           )}
                           <div className="flex items-center justify-end gap-4 pt-1">
                             {item.monthly_rate && (
                               <span className="text-[11px] tracking-[0.06em] text-[var(--ag-muted)] tabular-nums">
-                                €{formatNumber(item.monthly_rate)}
+                                {formatPrice(item.monthly_rate)}
                                 {item.term_months ? ` / ${item.term_months} ${t('card_months')}` : ''}
                               </span>
                             )}
                             <span className="inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.18em] text-[var(--ag-ink)] group-hover:text-[var(--ag-accent)] transition-colors">
                               <span>{t('card_configure')}</span>
-                              <span className="material-symbols-outlined text-[15px] transition-transform duration-300 group-hover:translate-x-1">
-                                arrow_forward
-                              </span>
+                              <Icon name="arrow_forward" className="text-[15px] transition-transform duration-300 group-hover:translate-x-1" />
                             </span>
                           </div>
                         </div>
@@ -295,7 +294,7 @@ export default function ExhibitionGallery({ items }) {
                       aria-label="Previous"
                       className="w-8 h-8 border border-[var(--ag-border-strong)] flex items-center justify-center text-[var(--ag-ink)] hover:border-[var(--ag-ink)] hover:bg-[var(--ag-surface)] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                     >
-                      <span className="material-symbols-outlined text-[16px]">west</span>
+                      <Icon name="west" className="text-[16px]" />
                     </button>
                     <button
                       type="button"
@@ -304,7 +303,7 @@ export default function ExhibitionGallery({ items }) {
                       aria-label="Next"
                       className="w-8 h-8 border border-[var(--ag-border-strong)] flex items-center justify-center text-[var(--ag-ink)] hover:border-[var(--ag-ink)] hover:bg-[var(--ag-surface)] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                     >
-                      <span className="material-symbols-outlined text-[16px]">east</span>
+                      <Icon name="east" className="text-[16px]" />
                     </button>
                   </div>
                 </div>
@@ -359,7 +358,7 @@ export default function ExhibitionGallery({ items }) {
                       </h2>
                       {item.price && (
                         <span className="text-sm font-medium text-[var(--ag-ink)] tabular-nums whitespace-nowrap">
-                          €{formatNumber(item.price)}
+                          {formatPrice(item.price)}
                         </span>
                       )}
                     </div>

@@ -5,6 +5,9 @@ import { Loader2, ArrowLeft } from 'lucide-react';
 import { useLanguage, useTranslatedContent } from '../LanguageContext';
 import { useAtelier } from '../AtelierContext';
 import { Helmet } from 'react-helmet-async';
+import SeoAlternates from '../components/SeoAlternates';
+import Toast from '../components/Toast';
+import Icon from '../components/Icon';
 
 export default function ContentDetail() {
   const { slug } = useParams();
@@ -21,8 +24,10 @@ export default function ContentDetail() {
   const [isDragging, setIsDragging] = useState(false);
   const dragStart = useRef({ x: 0, y: 0 });
   const panStart = useRef({ x: 0, y: 0 });
-  const [formData, setFormData] = useState({ name: '', email: '', phone: '' });
-  const { language, t } = useLanguage();
+  const [formData, setFormData] = useState({ name: '', email: '', phone: '', website: '', consent: false });
+  const [toast, setToast] = useState(null);
+  const closeToast = useCallback(() => setToast(null), []);
+  const { language, t, formatPrice } = useLanguage();
   const { playDetent, playSwitch, playChime, playShutter, playTap, playSuccess } = useAtelier();
   const translatedContent = useTranslatedContent(content);
   const displayContent = translatedContent || content;
@@ -31,8 +36,8 @@ export default function ContentDetail() {
     if (num === null || num === undefined) return '';
     const parsed = parseFloat(num);
     if (isNaN(parsed)) return num;
-    const localeMap = { tr: 'tr-TR', en: 'en-US', de: 'de-DE' };
-    return parsed.toLocaleString(localeMap[language] || 'tr-TR');
+    const localeMap = { tr: 'tr-TR', en: 'en-IE', de: 'de-DE', fr: 'fr-FR' };
+    return parsed.toLocaleString(localeMap[language] || 'de-DE');
   };
 
   const [downPayment, setDownPayment] = useState(0);
@@ -128,44 +133,75 @@ export default function ContentDetail() {
   const downPercent = content?.price > 0 ? Math.round((downPayment / parseFloat(content.price)) * 100) : 0;
 
   useEffect(() => {
+    let cancelled = false;
     setActiveImageIdx(0);
-    fetchContent();
-  }, [slug]);
+    setError(null);
 
-  const fetchContent = async () => {
-    if (!slug) {
-      setError(t('detail_invalid_link'));
-      setLoading(false);
-      return;
-    }
-    try {
-      setLoading(true);
-      let query = supabase.from('contents').select('*');
-
-      if (typeof slug === 'string' && (slug.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i) || /^\d+$/.test(slug))) {
-        query = query.eq('id', slug);
-      } else {
-        query = query.eq('slug', slug);
+    const fetchContent = async () => {
+      if (!slug) {
+        setError(t('detail_invalid_link'));
+        setLoading(false);
+        return;
       }
+      try {
+        setLoading(true);
+        let query = supabase.from('contents').select('*');
 
-      const { data, error: fetchError } = await query.single();
+        if (typeof slug === 'string' && (slug.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i) || /^\d+$/.test(slug))) {
+          query = query.eq('id', slug);
+        } else {
+          query = query.eq('slug', slug);
+        }
 
-      if (fetchError) throw fetchError;
-      setContent(data);
-    } catch (err) {
-      console.error(err);
-      setError(t('detail_not_found'));
-    } finally {
-      setLoading(false);
-    }
-  };
+        const { data, error: fetchError } = await query.single();
+        if (cancelled) return;
+        if (fetchError) throw fetchError;
+        setContent(data);
+      } catch (err) {
+        if (cancelled) return;
+        console.error(err);
+        setError(t('detail_not_found'));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    fetchContent();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca slug değişince yeniden yükle
+  }, [slug]);
 
   const handleRequest = async (e) => {
     e.preventDefault();
+
+    // Temel doğrulama (sunucu da aynı kuralları uygular)
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!formData.name.trim()) {
+      setToast({ tone: 'error', title: t('toast_error_title'), message: t('form_invalid_name') });
+      return;
+    }
+    if (!emailRegex.test(formData.email)) {
+      setToast({ tone: 'error', title: t('toast_error_title'), message: t('form_invalid_email') });
+      return;
+    }
+    if (formData.phone.replace(/\D/g, '').length < 10) {
+      setToast({ tone: 'error', title: t('toast_error_title'), message: t('form_invalid_phone') });
+      return;
+    }
+    if (!formData.consent) {
+      setToast({ tone: 'error', title: t('toast_error_title'), message: t('form_invalid_consent') });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
+      const { website, consent, ...customer } = formData;
       const payload = {
-        customer: formData,
+        website, // bot tuzağı: insanlar bu alanı göremez, boş kalmalı
+        consent, // DSGVO: Datenschutz onayı (sunucu da kontrol eder)
+        customer: { ...customer, language },
         car: {
           ...content,
           down_payment: downPayment,
@@ -174,36 +210,26 @@ export default function ContentDetail() {
         }
       };
 
-      // Basic Validation
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(formData.email)) {
-        alert("Lütfen geçerli bir e-posta adresi giriniz.");
-        setIsSubmitting(false);
-        return;
-      }
-      
-      if (formData.phone.length < 10) {
-        alert("Lütfen geçerli bir telefon numarası giriniz.");
-        setIsSubmitting(false);
-        return;
-      }
-
-      const webhookUrl = '/api/generate-offer';
-      const response = await fetch(webhookUrl, {
+      const response = await fetch('/api/generate-offer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
 
+      if (response.status === 429) {
+        setToast({ tone: 'error', title: t('toast_error_title'), message: t('offer_rate_limited') });
+        return;
+      }
+
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("API Error:", response.status, errorText);
+        console.error('API Error:', response.status, errorText);
         throw new Error(`API failed: ${response.status}`);
       }
 
       const result = await response.json().catch(() => ({}));
 
-      // Automatically download the generated PDF offer if returned by the server
+      // Sunucunun döndürdüğü PDF teklifini otomatik indir
       let downloaded = false;
       if (result?.pdfBase64) {
         try {
@@ -216,7 +242,7 @@ export default function ContentDetail() {
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = result.filename || 'AutoRaten-Teklif.pdf';
+          a.download = result.filename || 'AutoRaten-Angebot.pdf';
           a.style.display = 'none';
           document.body.appendChild(a);
           a.click();
@@ -228,40 +254,28 @@ export default function ContentDetail() {
         }
       }
 
-      // Supabase / yerel veritabanına müşteri talebini (lead/offer) kaydet
-      try {
-        await supabase.from('offers').insert([
-          {
-            car_id: content.id,
-            car_title: content.title,
-            customer_name: formData.name,
-            customer_email: formData.email,
-            customer_phone: formData.phone,
-            price: content.price || null,
-            down_payment: downPayment || null,
-            term_months: termMonths || null,
-            monthly_rate: monthlyRate || null
-          }
-        ]);
-      } catch (dbErr) {
-        console.error("Supabase insert error (offers):", dbErr);
-      }
+      // Not: Teklif kaydı /api/generate-offer tarafından sunucuda yapılır;
+      // burada tekrar eklemek çift kayda yol açıyordu.
 
       playSuccess();
       setIsModalOpen(false);
-      setFormData({ name: '', email: '', phone: '' });
-      setTimeout(() => {
-        alert(
-          result?.emailSent
-            ? t('detail_success_alert')
-            : downloaded
-            ? 'Teklif PDF belgeniz indirildi.'
-            : (result?.message || t('detail_success_alert'))
-        );
-      }, 200);
-    } catch (e) {
-      console.error("Form Submit Error:", e);
-      alert(t('detail_error_alert') + " Lütfen daha sonra tekrar deneyin veya telefonla iletişime geçin.");
+      setFormData({ name: '', email: '', phone: '', website: '', consent: false });
+      setToast({
+        tone: 'success',
+        title: t('toast_success_title'),
+        message: result?.emailSent
+          ? t('detail_success_alert')
+          : downloaded
+          ? `${t('offer_pdf_downloaded')} ${t('detail_success_alert')}`
+          : t('detail_success_alert'),
+      });
+    } catch (err) {
+      console.error('Form Submit Error:', err);
+      setToast({
+        tone: 'error',
+        title: t('toast_error_title'),
+        message: `${t('detail_error_alert')} ${t('offer_error_retry')}`,
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -288,20 +302,61 @@ export default function ContentDetail() {
     );
   }
 
-  const imageUrl = content.image_url || (content.images && content.images.length > 0 ? content.images[0] : 'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?q=80&w=1200&auto=format&fit=crop');
+  const imageUrl = content.image_url || (content.images && content.images.length > 0 ? content.images[0] : '/placeholder-car.svg');
   const galleryImages = (content.images && Array.isArray(content.images) && content.images.length > 0) ? content.images : [imageUrl].filter(Boolean);
   const mainImage = galleryImages[activeImageIdx] || imageUrl;
 
+  // SEO: arama sonuçları ve sosyal paylaşım için açıklama, mutlak görsel URL'si ve yapılandırılmış veri
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const toAbsolute = (u) => {
+    const v = String(u || '').trim();
+    if (!v) return '';
+    return /^https?:\/\//.test(v) ? v : `${origin}${v.startsWith('/') ? '' : '/'}${v}`;
+  };
+  const absoluteMainImage = toAbsolute(imageUrl);
+  const seoDescription = (
+    displayContent.summary ||
+    [content.title, content.year, content.mileage ? `${content.mileage} km` : null, formatPrice(content.price)]
+      .filter(Boolean)
+      .join(' · ')
+  ).slice(0, 160);
+  const vehicleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Car',
+    name: content.title,
+    description: displayContent.summary || undefined,
+    image: galleryImages.map(toAbsolute).filter(Boolean),
+    url: `${origin}/icerik/${content.slug || content.id}`,
+    vehicleModelDate: content.year ? String(content.year) : undefined,
+    mileageFromOdometer: content.mileage
+      ? { '@type': 'QuantitativeValue', value: Number(content.mileage), unitCode: 'KMT' }
+      : undefined,
+    category: content.category || undefined,
+    offers: content.price
+      ? {
+          '@type': 'Offer',
+          price: Number(content.price),
+          priceCurrency: 'EUR',
+          availability: content.status === false ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+          seller: { '@type': 'AutoDealer', name: 'AutoRaten' },
+        }
+      : undefined,
+  };
+
   return (
     <>
-      <Helmet>
-        <title>{content.title} | Araba Galerisi</title>
-        <meta name="description" content={content.summary || t('showroom_desc')} />
-        <meta property="og:title" content={content.title} />
-        <meta property="og:description" content={content.summary || t('showroom_desc')} />
-        <meta property="og:image" content={mainImage} />
-        <meta property="twitter:card" content="summary_large_image" />
+      <Helmet htmlAttributes={{ lang: language }}>
+        <title>{`${content.title}${content.year ? ` (${content.year})` : ''} — ${formatPrice(content.price)} | AutoRaten`}</title>
+        <meta name="description" content={seoDescription} />
+        <meta property="og:type" content="product" />
+        <meta property="og:title" content={`${content.title} | AutoRaten`} />
+        <meta property="og:description" content={seoDescription} />
+        <meta property="og:image" content={absoluteMainImage} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <script type="application/ld+json">{JSON.stringify(vehicleJsonLd)}</script>
       </Helmet>
+      <SeoAlternates path={`/icerik/${content.slug || content.id}`} />
+      <Toast toast={toast} onClose={closeToast} />
       <div className="pt-20 min-h-screen pb-28 md:pb-20 bg-[var(--ag-bg)] text-[var(--ag-ink)] transition-colors duration-500">
         {/* Editorial Header & Gallery Stage */}
         <section className="max-w-7xl mx-auto px-6 md:px-10 pt-8 md:pt-12">
@@ -310,7 +365,7 @@ export default function ContentDetail() {
             onClick={() => playSwitch(false)}
             className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-[var(--ag-muted)] hover:text-[var(--ag-ink)] transition-colors mb-8"
           >
-            <span className="material-symbols-outlined text-[15px]">arrow_back</span>
+            <Icon name="arrow_back" className="text-[15px]" />
             <span>{t('detail_back')}</span>
           </Link>
 
@@ -331,7 +386,7 @@ export default function ContentDetail() {
                   {t('detail_price')}
                 </p>
                 <p className="font-editorial text-3xl sm:text-4xl text-[var(--ag-ink)] tabular-nums">
-                  €{formatNumber(content.price)}
+                  {formatPrice(content.price)}
                 </p>
               </div>
             )}
@@ -483,7 +538,7 @@ export default function ContentDetail() {
                     {t('detail_price')}
                   </span>
                   <span className="font-editorial text-3xl text-[var(--ag-ink)] tabular-nums">
-                    {content.price ? `€${formatNumber(content.price)}` : '—'}
+                    {content.price ? formatPrice(content.price) : '—'}
                   </span>
                 </div>
 
@@ -494,7 +549,7 @@ export default function ContentDetail() {
                         <div className="flex justify-between text-[11px] uppercase tracking-[0.15em] text-[var(--ag-muted)] mb-3">
                           <span>{t('detail_down_payment')}</span>
                           <span className="text-[var(--ag-ink)] font-medium tabular-nums">
-                            €{formatNumber(downPayment)} ({downPercent}%)
+                            {formatPrice(downPayment)} ({downPercent}%)
                           </span>
                         </div>
                         <input
@@ -507,8 +562,8 @@ export default function ContentDetail() {
                           className="w-full h-1 bg-[var(--ag-border-strong)] appearance-none cursor-pointer accent-[var(--ag-accent)]"
                         />
                         <div className="flex justify-between text-[10px] tracking-[0.06em] text-[var(--ag-muted)] mt-2 tabular-nums">
-                          <span>Min %10 (€{formatNumber(downBounds.min)})</span>
-                          <span>Max %80 (€{formatNumber(downBounds.max)})</span>
+                          <span>Min 10% ({formatPrice(downBounds.min)})</span>
+                          <span>Max 80% ({formatPrice(downBounds.max)})</span>
                         </div>
                       </div>
 
@@ -548,7 +603,7 @@ export default function ContentDetail() {
                       </p>
                       <div className="flex items-baseline gap-2">
                         <span className="font-editorial text-5xl text-[#F7F5F0] tabular-nums">
-                          €{formatNumber(monthlyRate)}
+                          {formatPrice(monthlyRate)}
                         </span>
                         <span className="text-xs uppercase tracking-[0.14em] text-[#F7F5F0]/65">
                           / {t('card_months')}
@@ -562,12 +617,12 @@ export default function ContentDetail() {
                         <div className="flex justify-between">
                           <span>{t('detail_total_interest')}</span>
                           <span>
-                            €{formatNumber(Math.max(0, monthlyRate * termMonths - (parseFloat(content.price) - downPayment)))}
+                            {formatPrice(Math.max(0, monthlyRate * termMonths - (parseFloat(content.price) - downPayment)))}
                           </span>
                         </div>
                         <div className="flex justify-between pt-2 border-t border-white/10 text-[#F7F5F0] font-medium">
                           <span>{t('detail_total_cost')}</span>
-                          <span>€{formatNumber(monthlyRate * termMonths + downPayment)}</span>
+                          <span>{formatPrice(monthlyRate * termMonths + downPayment)}</span>
                         </div>
                       </div>
                     </div>
@@ -619,7 +674,7 @@ export default function ContentDetail() {
             className="w-full bg-[var(--ag-btn-bg)] text-[var(--ag-btn-ink)] py-3.5 text-[11px] uppercase tracking-[0.2em]"
           >
             {parseFloat(content.price) > 0
-              ? `${t('detail_request_btn')} (€${monthlyRate ? formatNumber(monthlyRate) : '0'}/${t('card_months')})`
+              ? `${t('detail_request_btn')} (${formatPrice(monthlyRate || 0)}/${t('card_months')})`
               : t('detail_request_btn')}
           </button>
         </div>
@@ -635,9 +690,9 @@ export default function ContentDetail() {
                   setIsModalOpen(false);
                 }}
                 className="absolute top-6 right-6 text-[var(--ag-muted)] hover:text-[var(--ag-ink)] transition-colors"
-                aria-label="Kapat"
+                aria-label={t('toast_close')}
               >
-                <span className="material-symbols-outlined text-xl">close</span>
+                <Icon name="close" className="text-xl" />
               </button>
               <p className="text-[10px] uppercase tracking-[0.22em] text-[var(--ag-accent)] mb-2">
                 {t('detail_private_consulting')}
@@ -647,11 +702,14 @@ export default function ContentDetail() {
 
               <form onSubmit={handleRequest} className="space-y-5">
                 <div>
-                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[var(--ag-muted)] mb-2">
+                  <label htmlFor="offer-name" className="block text-[11px] uppercase tracking-[0.16em] text-[var(--ag-muted)] mb-2">
                     {t('form_name')}
                   </label>
                   <input
+                    id="offer-name"
+                    name="name"
                     type="text"
+                    autoComplete="name"
                     required
                     value={formData.name}
                     onFocus={playTap}
@@ -660,11 +718,14 @@ export default function ContentDetail() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[var(--ag-muted)] mb-2">
+                  <label htmlFor="offer-email" className="block text-[11px] uppercase tracking-[0.16em] text-[var(--ag-muted)] mb-2">
                     {t('form_email')}
                   </label>
                   <input
+                    id="offer-email"
+                    name="email"
                     type="email"
+                    autoComplete="email"
                     required
                     value={formData.email}
                     onFocus={playTap}
@@ -673,16 +734,61 @@ export default function ContentDetail() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase tracking-[0.16em] text-[var(--ag-muted)] mb-2">
+                  <label htmlFor="offer-phone" className="block text-[11px] uppercase tracking-[0.16em] text-[var(--ag-muted)] mb-2">
                     {t('form_phone')}
                   </label>
                   <input
+                    id="offer-phone"
+                    name="phone"
                     type="tel"
+                    autoComplete="tel"
                     required
                     value={formData.phone}
                     onFocus={playTap}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     className="w-full bg-[var(--ag-bg)] border border-[var(--ag-border)] px-4 py-3 text-sm text-[var(--ag-ink)] focus:outline-none focus:border-[var(--ag-ink)] transition-colors"
+                  />
+                </div>
+
+                {/* DSGVO onay kutusu: işaretlenmeden form gönderilemez */}
+                <div className="flex items-start gap-3 pt-1">
+                  <input
+                    id="offer-consent"
+                    name="consent"
+                    type="checkbox"
+                    required
+                    checked={formData.consent}
+                    onChange={(e) => {
+                      playTap();
+                      setFormData({ ...formData, consent: e.target.checked });
+                    }}
+                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[var(--ag-ink)]"
+                  />
+                  <label htmlFor="offer-consent" className="text-xs leading-relaxed text-[var(--ag-muted)] cursor-pointer">
+                    {t('form_consent_before')}
+                    <a
+                      href="/datenschutz"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[var(--ag-ink)] underline underline-offset-2 hover:text-[var(--ag-accent)]"
+                    >
+                      {t('form_consent_link')}
+                    </a>
+                    {t('form_consent_after')}
+                  </label>
+                </div>
+
+                {/* Bot tuzağı: ekranda ve ekran okuyucularda görünmez */}
+                <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
+                  <label htmlFor="offer-website">Website</label>
+                  <input
+                    id="offer-website"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={formData.website}
+                    onChange={(e) => setFormData({ ...formData, website: e.target.value })}
                   />
                 </div>
 
@@ -735,7 +841,7 @@ export default function ContentDetail() {
                   className="w-8 h-8 flex items-center justify-center text-white/80 hover:text-white transition-colors rounded-full hover:bg-white/10"
                   title="Zoom Out"
                 >
-                  <span className="material-symbols-outlined text-lg">remove</span>
+                  <Icon name="remove" className="text-lg" />
                 </button>
                 <span className="text-white/70 text-xs font-label-caps min-w-[40px] text-center">{Math.round(zoomLevel * 100)}%</span>
                 <button
@@ -743,7 +849,7 @@ export default function ContentDetail() {
                   className="w-8 h-8 flex items-center justify-center text-white/80 hover:text-white transition-colors rounded-full hover:bg-white/10"
                   title="Zoom In"
                 >
-                  <span className="material-symbols-outlined text-lg">add</span>
+                  <Icon name="add" className="text-lg" />
                 </button>
                 {zoomLevel > 1 && (
                   <button
@@ -751,7 +857,7 @@ export default function ContentDetail() {
                     className="w-8 h-8 flex items-center justify-center text-white/80 hover:text-white transition-colors rounded-full hover:bg-white/10"
                     title="Reset"
                   >
-                    <span className="material-symbols-outlined text-lg">fit_screen</span>
+                    <Icon name="fit_screen" className="text-lg" />
                   </button>
                 )}
               </div>
@@ -760,7 +866,7 @@ export default function ContentDetail() {
                 onClick={() => { playShutter(false); setLightboxOpen(false); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
                 className="w-10 h-10 flex items-center justify-center bg-black/50 backdrop-blur-md text-white/80 hover:text-white rounded-full border border-white/10 hover:bg-white/10 transition-all"
               >
-                <span className="material-symbols-outlined">close</span>
+                <Icon name="close" className="" />
               </button>
             </div>
 
@@ -776,13 +882,13 @@ export default function ContentDetail() {
                   onClick={(e) => { e.stopPropagation(); playDetent(0.3); setLightboxIdx(prev => (prev - 1 + galleryImages.length) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
                   className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-black/40 backdrop-blur-md text-white/70 hover:text-white rounded-full border border-white/10 hover:bg-white/10 transition-all z-10"
                 >
-                  <span className="material-symbols-outlined text-2xl">chevron_left</span>
+                  <Icon name="chevron_left" className="text-2xl" />
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); playDetent(0.7); setLightboxIdx(prev => (prev + 1) % galleryImages.length); setZoomLevel(1); setPanPosition({ x: 0, y: 0 }); }}
                   className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-black/40 backdrop-blur-md text-white/70 hover:text-white rounded-full border border-white/10 hover:bg-white/10 transition-all z-10"
                 >
-                  <span className="material-symbols-outlined text-2xl">chevron_right</span>
+                  <Icon name="chevron_right" className="text-2xl" />
                 </button>
               </>
             )}

@@ -78,13 +78,13 @@ export default {
         "unit": "8px"
       },
       "fontFamily": {
-        "label-caps": ["Geist", "sans-serif"],
-        "h3": ["Geist", "sans-serif"],
-        "h2": ["Geist", "sans-serif"],
-        "h1-mobile": ["Geist", "sans-serif"],
-        "h1": ["Geist", "sans-serif"],
-        "body-md": ["Geist", "sans-serif"],
-        "body-lg": ["Geist", "sans-serif"]
+        "label-caps": ["Geist Variable", "Geist", "sans-serif"],
+        "h3": ["Geist Variable", "Geist", "sans-serif"],
+        "h2": ["Geist Variable", "Geist", "sans-serif"],
+        "h1-mobile": ["Geist Variable", "Geist", "sans-serif"],
+        "h1": ["Geist Variable", "Geist", "sans-serif"],
+        "body-md": ["Geist Variable", "Geist", "sans-serif"],
+        "body-lg": ["Geist Variable", "Geist", "sans-serif"]
       },
       "fontSize": {
         "label-caps": ["12px", {"lineHeight": "1", "letterSpacing": "0.1em", "fontWeight": "600"}],

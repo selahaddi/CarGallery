@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { useLanguage } from '../LanguageContext';
+import Icon from '../components/Icon';
 
 const CUSTOMER_SITE_URL = import.meta.env.VITE_CUSTOMER_SITE_URL || 'http://localhost:5173';
 
@@ -68,7 +69,7 @@ export default function PanelNavbar() {
             rel="noopener noreferrer"
             className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-border-subtle bg-surface-container-low hover:bg-surface-container-high text-xs font-label-caps text-primary transition-colors"
           >
-            <span className="material-symbols-outlined text-sm text-secondary">open_in_new</span>
+            <Icon name="open_in_new" className="text-sm text-secondary" />
             <span>Müşteri Sitesi</span>
           </a>
 
@@ -78,7 +79,7 @@ export default function PanelNavbar() {
               onClick={() => setLangDropdownOpen(!langDropdownOpen)}
               className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-border-subtle hover:bg-surface-container-low transition-colors outline-none"
             >
-              <span className="material-symbols-outlined text-secondary text-sm">language</span>
+              <Icon name="language" className="text-secondary text-sm" />
               <span className="uppercase text-xs font-label-caps text-primary">{language}</span>
             </button>
 
@@ -117,7 +118,7 @@ export default function PanelNavbar() {
                 onClick={handleSignOut}
                 className="flex items-center gap-1.5 bg-surface-container-low border border-border-subtle text-primary px-3.5 py-1.5 rounded-xl font-label-caps text-xs hover:bg-error/10 hover:text-error hover:border-error/30 active:scale-95 transition-all"
               >
-                <span className="material-symbols-outlined text-sm">logout</span>
+                <Icon name="logout" className="text-sm" />
                 <span>{t('btn_signout')}</span>
               </button>
             </div>

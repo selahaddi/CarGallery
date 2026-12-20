@@ -7,6 +7,8 @@ import GalleryCursor from './components/GalleryCursor';
 import Home from './pages/Home';
 import Services from './pages/Services';
 import ContentDetail from './pages/ContentDetail';
+import Impressum from './pages/Impressum';
+import Datenschutz from './pages/Datenschutz';
 import { LanguageProvider } from './LanguageContext';
 import { SidebarProvider } from './SidebarContext';
 import { AtelierProvider } from './AtelierContext';
@@ -46,6 +48,8 @@ function Layout() {
             <Route path="/" element={<PageFrame><Home /></PageFrame>} />
             <Route path="/services" element={<PageFrame><Services /></PageFrame>} />
             <Route path="/icerik/:slug" element={<PageFrame><ContentDetail /></PageFrame>} />
+            <Route path="/impressum" element={<PageFrame><Impressum /></PageFrame>} />
+            <Route path="/datenschutz" element={<PageFrame><Datenschutz /></PageFrame>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </AnimatePresence>

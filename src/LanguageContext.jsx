@@ -7,30 +7,61 @@ const LanguageContext = createContext();
 const memoryCache = {
   en: new Map(),
   de: new Map(),
+  fr: new Map(),
 };
 
 const inflightRequests = {
   en: new Set(),
   de: new Set(),
+  fr: new Set(),
 };
 
+// Site Almanya merkezli; müşteri kitlesi Avrupa geneli (DE, TR, FR, ...)
+export const SUPPORTED_LANGUAGES = ['de', 'en', 'fr', 'tr'];
+const DEFAULT_LANGUAGE = 'de';
+
+// Sayı ve para birimi biçimleri: de/fr → "185.000 €" / "185 000 €", tr → "€185.000"
+export const LOCALES = { de: 'de-DE', en: 'en-IE', fr: 'fr-FR', tr: 'tr-TR' };
+
+function detectInitialLanguage() {
+  // 1) Paylaşılan/indekslenen bağlantıdaki ?lang=xx her şeyden önce gelir
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get('lang');
+    if (fromUrl && SUPPORTED_LANGUAGES.includes(fromUrl)) return fromUrl;
+  } catch {
+    // SSR veya URL erişilemiyor
+  }
+  try {
+    const saved = localStorage.getItem('appLanguage');
+    if (saved && SUPPORTED_LANGUAGES.includes(saved)) return saved;
+  } catch {
+    // localStorage erişilemiyor (gizli mod vb.)
+  }
+  const prefs = typeof navigator !== 'undefined' ? (navigator.languages || [navigator.language]) : [];
+  for (const pref of prefs) {
+    const code = String(pref || '').slice(0, 2).toLowerCase();
+    if (SUPPORTED_LANGUAGES.includes(code)) return code;
+  }
+  return DEFAULT_LANGUAGE;
+}
+
 function getLocalizedString(lang, key) {
-  const dict = translations[lang] || translations.tr;
-  return dict[key] !== undefined ? dict[key] : (translations.tr[key] ?? key);
+  // Eksik anahtar zinciri: seçili dil → İngilizce → Türkçe (kaynak dil)
+  const dict = translations[lang] || translations[DEFAULT_LANGUAGE];
+  if (dict[key] !== undefined) return dict[key];
+  if (translations.en[key] !== undefined) return translations.en[key];
+  return translations.tr[key] ?? key;
 }
 
 export function LanguageProvider({ children }) {
-  const [language, setLanguageState] = useState(() => {
-    const saved = localStorage.getItem('appLanguage');
-    return saved && ['tr', 'en', 'de'].includes(saved) ? saved : 'tr';
-  });
+  const [language, setLanguageState] = useState(detectInitialLanguage);
   const [cacheVersion, setCacheVersion] = useState(0);
   const [translatingCount, setTranslatingCount] = useState(0);
-  const pendingFlushRef = useRef({ en: new Set(), de: new Set() });
+  const pendingFlushRef = useRef({ en: new Set(), de: new Set(), fr: new Set() });
   const flushTimerRef = useRef(null);
 
   const setLanguage = useCallback((lang) => {
-    if (['tr', 'en', 'de'].includes(lang)) {
+    if (SUPPORTED_LANGUAGES.includes(lang)) {
       setLanguageState(lang);
       localStorage.setItem('appLanguage', lang);
       document.documentElement.lang = lang;
@@ -120,17 +151,45 @@ export function LanguageProvider({ children }) {
 
   const t = useCallback((key) => getLocalizedString(language, key), [language]);
 
+  const locale = LOCALES[language] || LOCALES[DEFAULT_LANGUAGE];
+
+  const formatNumber = useCallback(
+    (value) => {
+      const n = parseFloat(value);
+      if (isNaN(n)) return value ?? '';
+      return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(n);
+    },
+    [locale]
+  );
+
+  // Tüm fiyatlar Euro; sembolün yeri ve ayraçlar dile göre değişir
+  const formatPrice = useCallback(
+    (value) => {
+      const n = parseFloat(value);
+      if (isNaN(n)) return '—';
+      return new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency: 'EUR',
+        maximumFractionDigits: 0,
+      }).format(n);
+    },
+    [locale]
+  );
+
   const value = useMemo(
     () => ({
       language,
       setLanguage,
       t,
+      locale,
+      formatNumber,
+      formatPrice,
       trText,
       queueTextsForTranslation,
       cacheVersion,
       isTranslating: translatingCount > 0,
     }),
-    [language, setLanguage, t, trText, queueTextsForTranslation, cacheVersion, translatingCount]
+    [language, setLanguage, t, locale, formatNumber, formatPrice, trText, queueTextsForTranslation, cacheVersion, translatingCount]
   );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;

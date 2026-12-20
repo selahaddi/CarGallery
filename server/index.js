@@ -9,6 +9,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import db from './db.js';
 import { generateOfferPdf } from '../api/_pdfOffer.js';
+import { checkRateLimit, getClientIp, isHoneypotTripped } from '../api/_rateLimit.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,14 +20,40 @@ if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
-const JWT_SECRET = process.env.JWT_SECRET || 'galeri_yerel_guvenli_anahtar_2026';
+const DEV_FALLBACK_SECRET = 'galeri_yerel_guvenli_anahtar_2026';
+const JWT_SECRET = process.env.JWT_SECRET || DEV_FALLBACK_SECRET;
+if (JWT_SECRET === DEV_FALLBACK_SECRET) {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('❌ JWT_SECRET ortam değişkeni production ortamında zorunludur.');
+    process.exit(1);
+  }
+  console.warn('⚠️  JWT_SECRET tanımlı değil; yalnızca yerel geliştirme için varsayılan anahtar kullanılıyor.');
+}
 const PORT = process.env.PORT || 5005;
 
 const app = express();
 
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+
+// Yönetici kimlik doğrulaması: Authorization: Bearer <token>
+// (EventSource başlık gönderemediği için SSE akışında ?token= de kabul edilir)
+function requireAuth(req, res, next) {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ')
+    ? authHeader.slice(7)
+    : (typeof req.query.token === 'string' ? req.query.token : null);
+  if (!token) {
+    return res.status(401).json({ error: 'Yetkisiz erişim.' });
+  }
+  try {
+    req.user = jwt.verify(token, JWT_SECRET);
+    return next();
+  } catch {
+    return res.status(401).json({ error: 'Oturum geçersiz veya süresi dolmuş.' });
+  }
+}
 
 // Yüklenen resimleri statik olarak sunma
 app.use('/uploads', express.static(uploadsDir));
@@ -42,7 +69,19 @@ const storage = multer.diskStorage({
     cb(null, uniqueName);
   }
 });
-const upload = multer({ storage });
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
+const ALLOWED_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif']);
+const upload = multer({
+  storage,
+  limits: { fileSize: 15 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (ALLOWED_IMAGE_TYPES.has(file.mimetype) && ALLOWED_IMAGE_EXTS.has(ext)) {
+      return cb(null, true);
+    }
+    return cb(new Error('Yalnızca JPG, PNG, WEBP, GIF veya AVIF görselleri yüklenebilir.'));
+  }
+});
 
 // Realtime SSE İstemcileri
 let sseClients = [];
@@ -134,7 +173,12 @@ app.get('/api/auth/session', (req, res) => {
 // ==========================================
 // 2. STORAGE (MEDYA YÜKLEME)
 // ==========================================
-app.post('/api/upload', upload.single('file'), (req, res) => {
+app.post('/api/upload', requireAuth, (req, res, next) => {
+  upload.single('file')(req, res, (err) => {
+    if (err) return res.status(400).json({ error: err.message });
+    return next();
+  });
+}, (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'Dosya yüklenmedi.' });
@@ -208,7 +252,7 @@ app.get('/api/contents/:slugOrId', (req, res) => {
   }
 });
 
-app.post('/api/contents', (req, res) => {
+app.post('/api/contents', requireAuth, (req, res) => {
   try {
     const body = req.body;
     const stmt = db.prepare(`
@@ -258,7 +302,7 @@ app.post('/api/contents', (req, res) => {
   }
 });
 
-app.put('/api/contents/:id', (req, res) => {
+app.put('/api/contents/:id', requireAuth, (req, res) => {
   try {
     const { id } = req.params;
     const body = req.body;
@@ -327,7 +371,7 @@ app.put('/api/contents/:id', (req, res) => {
   }
 });
 
-app.delete('/api/contents/:id', (req, res) => {
+app.delete('/api/contents/:id', requireAuth, (req, res) => {
   try {
     const { id } = req.params;
     db.prepare('DELETE FROM contents WHERE id = ?').run(Number(id));
@@ -338,7 +382,7 @@ app.delete('/api/contents/:id', (req, res) => {
   }
 });
 
-app.put('/api/contents-reorder', (req, res) => {
+app.put('/api/contents-reorder', requireAuth, (req, res) => {
   try {
     const items = req.body; // [{ id, sort_order }]
     if (Array.isArray(items)) {
@@ -360,9 +404,9 @@ app.put('/api/contents-reorder', (req, res) => {
 // ==========================================
 // 4. OFFERS (MÜŞTERİ TEKLİFLERİ)
 // ==========================================
-app.get('/api/offers', (req, res) => {
+app.get('/api/offers', requireAuth, (req, res) => {
   try {
-    const limit = Number(req.query.limit) || 20;
+    const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 500);
     const rows = db.prepare('SELECT * FROM offers ORDER BY created_at DESC LIMIT ?').all(limit);
     return res.json(rows);
   } catch (err) {
@@ -416,7 +460,7 @@ app.post('/api/offers', (req, res) => {
 // ==========================================
 // 5. REALTIME (SSE - Server Sent Events)
 // ==========================================
-app.get('/api/realtime/stream', (req, res) => {
+app.get('/api/realtime/stream', requireAuth, (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
@@ -440,6 +484,29 @@ app.post('/api/generate-offer', async (req, res) => {
     const customer = data.customer || {};
     const car = data.car || {};
 
+    // Bot tuzağı: gizli alan doluysa sessizce başarı dön, hiçbir şey kaydetme
+    if (isHoneypotTripped(data)) {
+      return res.status(200).json({ success: true });
+    }
+
+    const rate = checkRateLimit(`offer:${getClientIp(req)}`, { limit: 5, windowMs: 10 * 60 * 1000 });
+    if (!rate.allowed) {
+      res.setHeader('Retry-After', String(rate.retryAfterSec));
+      return res.status(429).json({ error: 'Çok fazla teklif isteği. Lütfen daha sonra tekrar deneyin.', code: 'rate_limited' });
+    }
+
+    const emailOk = typeof customer.email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) && customer.email.length <= 254;
+    const nameOk = typeof customer.name === 'string' && customer.name.trim().length > 0 && customer.name.length <= 120;
+    const phoneOk = typeof customer.phone === 'string' && customer.phone.replace(/\D/g, '').length >= 10 && customer.phone.length <= 30;
+    if (!emailOk || !nameOk || !phoneOk) {
+      return res.status(400).json({ error: 'Geçerli bir ad, e-posta ve telefon numarası giriniz.' });
+    }
+    // DSGVO: Datenschutz onayı olmadan kişisel veri işlenmez
+    if (data.consent !== true) {
+      return res.status(400).json({ error: 'Datenschutz onayı gereklidir.', code: 'consent_required' });
+    }
+    const consentAt = new Date().toISOString();
+
     const price = parseFloat(car.price || 0);
     const downPayment = parseFloat(car.down_payment || 0);
     const monthlyRate = parseFloat(car.monthly_rate || 0);
@@ -458,16 +525,20 @@ app.post('/api/generate-offer', async (req, res) => {
       down_payment: downPayment || null,
       term_months: termMonths || null,
       monthly_rate: monthlyRate || null,
-      created_at: new Date().toISOString()
+      created_at: new Date().toISOString(),
+      consent_at: consentAt,
+      language: typeof customer.language === 'string' ? customer.language.slice(0, 5) : null
     };
 
     const stmt = db.prepare(`
       INSERT INTO offers (
         id, customer_name, customer_email, customer_phone, car_id,
-        car_title, price, down_payment, term_months, monthly_rate, created_at
+        car_title, price, down_payment, term_months, monthly_rate, created_at,
+        consent_at, language
       ) VALUES (
         @id, @customer_name, @customer_email, @customer_phone, @car_id,
-        @car_title, @price, @down_payment, @term_months, @monthly_rate, @created_at
+        @car_title, @price, @down_payment, @term_months, @monthly_rate, @created_at,
+        @consent_at, @language
       )
     `);
     stmt.run(newOffer);
@@ -565,17 +636,21 @@ const upsertCachedStmt = db.prepare(`
 app.post('/api/translate', async (req, res) => {
   try {
     const { targetLang, texts } = req.body || {};
-    if (!targetLang || !['en', 'de', 'tr'].includes(targetLang)) {
+    if (!targetLang || !['en', 'de', 'fr', 'tr'].includes(targetLang)) {
       return res.status(400).json({ error: 'Geçersiz hedef dil.' });
     }
     if (!Array.isArray(texts)) {
       return res.status(400).json({ error: 'texts dizisi gereklidir.' });
     }
 
+    if (texts.length > 300) {
+      return res.status(400).json({ error: 'Tek istekte en fazla 300 metin çevrilebilir.' });
+    }
+
     const unique = Array.from(
       new Set(
         texts
-          .filter((t) => typeof t === 'string' && t.trim().length > 0)
+          .filter((t) => typeof t === 'string' && t.trim().length > 0 && t.length <= 5000)
           .map((t) => t.trim())
       )
     );
