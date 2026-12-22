@@ -86,7 +86,7 @@ function main() {
     '',
   ].join('\n');
 
-  const robots = ['User-agent: *', 'Allow: /', 'Disallow: /api/', '', `Sitemap: ${site}/sitemap.xml`, ''].join('\n');
+  const robots = ['User-agent: *', 'Allow: /', 'Disallow: /api/\nDisallow: /panel', '', `Sitemap: ${site}/sitemap.xml`, ''].join('\n');
 
   fs.writeFileSync(path.join(distDir, 'sitemap.xml'), xml);
   fs.writeFileSync(path.join(distDir, 'robots.txt'), robots);

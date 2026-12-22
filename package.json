@@ -9,14 +9,15 @@
     "server": "node server/index.js",
     "seed": "node server/seed.js",
     "start": "node server/index.js",
-    "build": "vite build && node scripts/generate_sitemap.js",
+    "build": "vite build && PANEL_BASE=/panel/ vite build --config vite.panel.config.js --outDir dist/panel && node scripts/generate_sitemap.js",
     "build:panel": "vite build --config vite.panel.config.js",
     "lint": "eslint .",
     "preview": "vite preview",
     "preview:panel": "vite preview --config vite.panel.config.js --port 5174",
     "n8n": "vite --open /n8n-panel",
     "sitemap": "node scripts/generate_sitemap.js",
-    "translations": "node scripts/sync_translations.js"
+    "translations": "node scripts/sync_translations.js",
+    "supabase:sql": "node scripts/generate_supabase_sql.js"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

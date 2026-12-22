@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { createClient } from '@supabase/supabase-js';
+import { verifyAdminToken } from './_admin.js';
 
 // Vercel Serverless Function: /api/offers
 export default async function handler(req, res) {
@@ -18,11 +19,15 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {
     // Müşteri bilgileri (ad, e-posta, telefon) herkese açık olmamalı:
     // yalnızca ADMIN_API_TOKEN ile eşleşen Bearer token'a izin ver.
+    // Panel oturumu (JWT) veya ADMIN_API_TOKEN kabul edilir.
     const adminToken = process.env.ADMIN_API_TOKEN;
     const auth = req.headers.authorization || '';
-    if (!adminToken || auth !== `Bearer ${adminToken}`) {
+    const bearer = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+    const okStatic = Boolean(adminToken) && bearer === adminToken;
+    if (!okStatic && !verifyAdminToken(bearer)) {
       return res.status(401).json({ error: 'Yetkisiz erişim.' });
     }
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 500);
     try {
       if (supabaseUrl && supabaseKey) {
         const supabase = createClient(supabaseUrl, supabaseKey);
@@ -30,7 +35,7 @@ export default async function handler(req, res) {
           .from('offers')
           .select('*')
           .order('created_at', { ascending: false })
-          .limit(50);
+          .limit(limit);
         if (!error) return res.status(200).json(data || []);
       }
 
@@ -46,6 +51,12 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
+    // Teklifler /api/generate-offer üzerinden (doğrulama + onay + hız sınırı ile) kaydedilir;
+    // bu doğrudan ekleme ucu yalnızca yöneticiye açıktır.
+    const auth = req.headers.authorization || '';
+    if (!verifyAdminToken(auth.startsWith('Bearer ') ? auth.slice(7) : '')) {
+      return res.status(401).json({ error: 'Yetkisiz erişim.' });
+    }
     try {
       const body = Array.isArray(req.body) ? req.body[0] : (req.body || {});
       const offer = {

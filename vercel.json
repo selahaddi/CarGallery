@@ -1,16 +1,20 @@
 {
   "rewrites": [
+    { "source": "/api/contents/:slug", "destination": "/api/contents?slug=:slug" },
+    { "source": "/api/auth/:action", "destination": "/api/auth?action=:action" },
+    { "source": "/api/realtime/stream", "destination": "/api/realtime" },
+    { "source": "/api/(.*)", "destination": "/api/$1" },
+    { "source": "/panel", "destination": "/panel/panel.html" },
+    { "source": "/panel/(.*)", "destination": "/panel/panel.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "headers": [
     {
-      "source": "/api/contents/:slug",
-      "destination": "/api/contents?slug=:slug"
-    },
-    {
-      "source": "/api/(.*)",
-      "destination": "/api/$1"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/panel(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
     }
   ]
 }
