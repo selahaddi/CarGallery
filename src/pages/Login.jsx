@@ -76,13 +76,15 @@ export default function Login() {
                   <input
                     id="email"
                     name="email"
-                    type="email"
+                    type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
                     required
                     autoFocus
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="block w-full pl-10 pr-4 py-3 border border-border-subtle rounded-xl focus:outline-none focus:border-accent-indigo focus:ring-2 focus:ring-accent-indigo/15 text-sm bg-[#fafaf8] focus:bg-white text-primary placeholder:text-secondary/40 transition-all"
-                    placeholder="admin@autoraten.de"
+                    placeholder="admin"
                   />
                 </div>
               </div>
