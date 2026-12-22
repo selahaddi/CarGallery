@@ -61,14 +61,28 @@ update public.contents set status = false where id not in (${ids.join(', ')});
 -- Yeni eklenecek araçların id'si mevcutlarla çakışmasın
 select setval(pg_get_serial_sequence('public.contents', 'id'), (select coalesce(max(id), 1) from public.contents));
 
--- 3) Teklif tablosu: onay zamanı ve dil
-alter table if exists public.offers add column if not exists consent_at timestamptz;
-alter table if exists public.offers add column if not exists language text;
+-- 3) Teklif tablosu (yeni projede oluşturulur, eskisinde eksik sütunlar eklenir)
+create table if not exists public.offers (
+  id text primary key default gen_random_uuid()::text,
+  created_at timestamptz default now()
+);
+alter table public.offers add column if not exists customer_name text;
+alter table public.offers add column if not exists customer_email text;
+alter table public.offers add column if not exists customer_phone text;
+alter table public.offers add column if not exists car_id bigint;
+alter table public.offers add column if not exists car_title text;
+alter table public.offers add column if not exists price numeric;
+alter table public.offers add column if not exists down_payment numeric;
+alter table public.offers add column if not exists term_months integer;
+alter table public.offers add column if not exists monthly_rate numeric;
+alter table public.offers add column if not exists consent_at timestamptz;
+alter table public.offers add column if not exists language text;
+create index if not exists offers_created_at_idx on public.offers (created_at desc);
 
 -- 4) Güvenlik: tablolara yalnızca sunucu (service role) erişir.
 --    Herkese açık anon anahtarla müşteri verisi okunamaz.
 alter table public.contents enable row level security;
-alter table if exists public.offers enable row level security;
+alter table public.offers enable row level security;
 
 -- 5) Panel işareti: canlı site bundan sonra araçları Supabase'den okur
 create table if not exists public.panel_meta (key text primary key, value text, updated_at timestamptz default now());

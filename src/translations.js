@@ -155,7 +155,7 @@ export const translations = {
     // Dashboard / Login
     login_title: "Admin Girişi",
     login_subtitle: "İçerikleri yönetmek için oturum açın",
-    login_email_label: "E-posta Adresi",
+    login_email_label: "Kullanıcı Adı",
     login_password_label: "Şifre",
     login_btn: "Giriş Yap",
     login_loading: "Giriş Yapılıyor...",
@@ -476,7 +476,7 @@ export const translations = {
     // Dashboard / Login
     login_title: "Admin Sign In",
     login_subtitle: "Sign in to manage contents",
-    login_email_label: "Email Address",
+    login_email_label: "Username",
     login_password_label: "Password",
     login_btn: "Sign In",
     login_loading: "Signing In...",
@@ -797,7 +797,7 @@ export const translations = {
     // Dashboard / Login
     login_title: "Admin-Anmeldung",
     login_subtitle: "Melden Sie sich an, um Inhalte zu verwalten",
-    login_email_label: "E-Mail-Adresse",
+    login_email_label: "Benutzername",
     login_password_label: "Kennwort",
     login_btn: "Anmelden",
     login_loading: "Anmeldung...",
