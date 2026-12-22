@@ -175,7 +175,7 @@ class LocalQueryBuilder {
           body: JSON.stringify(item)
         });
         const data = await resp.json();
-        return { data: [data], error: resp.ok ? null : data };
+        return { data: [data], error: resp.ok ? null : toError(data, resp.status) };
       }
 
       if (this.table === 'offers') {
@@ -185,7 +185,7 @@ class LocalQueryBuilder {
           body: JSON.stringify(this.payload)
         });
         const data = await resp.json();
-        return { data: [data], error: resp.ok ? null : data };
+        return { data: [data], error: resp.ok ? null : toError(data, resp.status) };
       }
     }
 
@@ -200,7 +200,7 @@ class LocalQueryBuilder {
             body: JSON.stringify(this.payload)
           });
           const data = await resp.json();
-          return { data: [data], error: resp.ok ? null : data };
+          return { data: [data], error: resp.ok ? null : toError(data, resp.status) };
         }
       }
     }
@@ -214,7 +214,9 @@ class LocalQueryBuilder {
             method: 'DELETE',
             headers
           });
-          return { error: resp.ok ? null : { message: 'Silme işlemi başarısız' } };
+          if (resp.ok) return { error: null };
+          const errBody = await resp.json().catch(() => ({}));
+          return { error: toError(errBody, resp.status, 'Silme işlemi başarısız') };
         }
       }
     }
@@ -224,6 +226,40 @@ class LocalQueryBuilder {
 }
 
 // Auth Dinleyicileri
+// Sunucunun {error: '...'} yanıtını panelin beklediği {message} biçimine çevirir
+function toError(body, status, fallback = 'İşlem başarısız') {
+  const message = (body && (body.message || body.error)) || fallback;
+  return { ...(body || {}), message, status };
+}
+
+// Yüklenen dosyanın sunucudaki gerçek adresi (Vercel'de Supabase Storage URL'si)
+const uploadedUrls = new Map();
+
+// Vercel istek gövdesi ~4,5 MB ile sınırlı: büyük fotoğrafları tarayıcıda küçült.
+const UPLOAD_SOFT_LIMIT = 3.5 * 1024 * 1024;
+async function shrinkImageForUpload(file) {
+  if (!file || file.size <= UPLOAD_SOFT_LIMIT || !/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 2560 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    for (const quality of [0.86, 0.78, 0.7]) {
+      const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', quality));
+      if (blob && blob.size <= UPLOAD_SOFT_LIMIT) {
+        return new File([blob], (file.name || 'foto').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+      }
+    }
+  } catch (e) {
+    console.warn('Fotoğraf küçültülemedi, olduğu gibi yükleniyor:', e);
+  }
+  return file;
+}
+
 const authListeners = new Set();
 function notifyAuthChange(event, session) {
   authListeners.forEach(cb => {
@@ -341,8 +377,9 @@ export const supabase = {
       return {
         async upload(fileName, file) {
           try {
+            const prepared = await shrinkImageForUpload(file);
             const formData = new FormData();
-            formData.append('file', file, fileName);
+            formData.append('file', prepared, fileName);
 
             const token = localStorage.getItem('galeri_token');
             const headers = {};
@@ -360,6 +397,7 @@ export const supabase = {
             }
 
             const data = await resp.json();
+            if (data.publicUrl) uploadedUrls.set(fileName, data.publicUrl);
             return { data: { path: data.fileName, publicUrl: data.publicUrl }, error: null };
           } catch (err) {
             return { data: null, error: { message: err.message } };
@@ -368,6 +406,7 @@ export const supabase = {
 
         getPublicUrl(fileName) {
           if (!fileName) return { data: { publicUrl: '' } };
+          if (uploadedUrls.has(fileName)) return { data: { publicUrl: uploadedUrls.get(fileName) } };
           if (fileName.startsWith('http://') || fileName.startsWith('https://') || fileName.startsWith('/uploads/')) {
             return { data: { publicUrl: fileName } };
           }

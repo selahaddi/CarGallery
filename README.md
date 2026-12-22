@@ -63,3 +63,9 @@ Her araç sayfası başlık, açıklama, Open Graph, `hreflang` alternatifleri v
 - `yedekler/` — SQLite'tan dışa aktarılan JSON/CSV (Vercel API bu dosyaları okur)
 - `scripts/` — sitemap üretimi, statik sayfa üretimi, Python PDF sunucusu (eski)
 - `arsiv/` — eski tasarım prototipleri ve statik HTML çıktısı (canlıya yüklenmez)
+
+## Canlı yönetim paneli
+
+Panel ana siteyle birlikte `https://cargalleryprofi.vercel.app/panel` adresinde yayınlanır. Vercel fonksiyonları `api/auth.js`, `api/contents.js` ve `api/upload.js` üzerinden çalışır.
+
+Kurulum adımları ve site sahibinin yapması gerekenler: [docs/YAPILACAKLAR.md](docs/YAPILACAKLAR.md).

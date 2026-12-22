@@ -6,7 +6,7 @@ import { LanguageProvider } from '../LanguageContext';
 export default function PanelApp() {
   return (
     <LanguageProvider>
-      <Router>
+      <Router basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
         <Routes>
           <Route path="/" element={<PanelDashboard />} />
           <Route path="/dashboard" element={<Navigate to="/" replace />} />

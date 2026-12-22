@@ -27,3 +27,13 @@ venv/
 *.njsproj
 *.sln
 *.sw?
+
+# Kişisel veri ve gizli bilgiler: depoya girmemeli (yerel kopyalar diskte kalır)
+.env
+.env.*
+server/data/*.sqlite
+supabase_backup.json
+yedekler/*
+!yedekler/contents.json
+!yedekler/contents.csv
+!yedekler/translations_cache.json

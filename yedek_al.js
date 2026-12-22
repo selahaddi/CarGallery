@@ -1,8 +1,14 @@
 import fs from 'fs';
 import path from 'path';
 
-const key = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBxd3Zsb3hpbnZieGlhaXdhbGNnIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3NjY5Njk3MywiZXhwIjoyMDkyMjcyOTczfQ.H5juOqGYlHUoVl6NZRgfTPCWVszkVsNDtZHwhonB_pA";
-const url = "https://pqwvloxinvbxiaiwalcg.supabase.co/rest/v1/";
+// Anahtar koda yazılmaz: SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node yedek_al.js
+const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const baseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+if (!key || !baseUrl) {
+  console.error('SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY ortam değişkenleri gerekli.');
+  process.exit(1);
+}
+const url = `${baseUrl.replace(/\/$/, '')}/rest/v1/`;
 
 const backupDir = path.join(process.cwd(), 'yedekler');
 if (!fs.existsSync(backupDir)) {

@@ -25,7 +25,13 @@ function panelSpaRewritePlugin() {
   }
 }
 
+// Vercel'de panel ana sitenin içinde /panel/ altında yayınlanır (PANEL_BASE=/panel/).
+// O durumda public/ klasörü zaten sitenin kökünde olduğundan ikinci kez kopyalanmaz.
+const panelBase = process.env.PANEL_BASE || '/'
+
 export default defineConfig({
+  base: panelBase,
+  publicDir: panelBase === '/' ? 'public' : false,
   cacheDir: 'node_modules/.vite-panel',
   plugins: [react(), panelSpaRewritePlugin()],
   server: {
