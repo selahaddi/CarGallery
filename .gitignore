@@ -37,3 +37,5 @@ yedekler/*
 !yedekler/contents.json
 !yedekler/contents.csv
 !yedekler/translations_cache.json
+.vercel
+.env*

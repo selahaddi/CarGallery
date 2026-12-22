@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -8,6 +8,7 @@ import Home from './pages/Home';
 import Services from './pages/Services';
 import ContentDetail from './pages/ContentDetail';
 import Impressum from './pages/Impressum';
+import NotFound from './pages/NotFound';
 import Datenschutz from './pages/Datenschutz';
 import { LanguageProvider } from './LanguageContext';
 import { SidebarProvider } from './SidebarContext';
@@ -50,7 +51,7 @@ function Layout() {
             <Route path="/icerik/:slug" element={<PageFrame><ContentDetail /></PageFrame>} />
             <Route path="/impressum" element={<PageFrame><Impressum /></PageFrame>} />
             <Route path="/datenschutz" element={<PageFrame><Datenschutz /></PageFrame>} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<PageFrame><NotFound /></PageFrame>} />
           </Routes>
         </AnimatePresence>
       </div>
