@@ -24,11 +24,97 @@ export default function ContentDetail() {
   const [isDragging, setIsDragging] = useState(false);
   const dragStart = useRef({ x: 0, y: 0 });
   const panStart = useRef({ x: 0, y: 0 });
+  const activePointers = useRef(new Map());
+  const pinchStart = useRef(null); // { distance, zoom }
+  const gestureMoved = useRef(false);
+
   const [formData, setFormData] = useState({ name: '', email: '', phone: '', website: '', consent: false });
   const [toast, setToast] = useState(null);
   const closeToast = useCallback(() => setToast(null), []);
   const { language, t, formatPrice } = useLanguage();
   const { playDetent, playSwitch, playChime, playShutter, playTap, playSuccess } = useAtelier();
+
+  // Tam ekran fotoğraf hareketleri: yakınken sürükle, iki parmakla yakınlaştır, parmakla kaydırarak geç
+  const clampPan = (el, pos, zoom) => {
+    const maxX = (el.offsetWidth * (zoom - 1)) / 2;
+    const maxY = (el.offsetHeight * (zoom - 1)) / 2;
+    return {
+      x: Math.max(-maxX, Math.min(maxX, pos.x)),
+      y: Math.max(-maxY, Math.min(maxY, pos.y)),
+    };
+  };
+
+  const pointerDistance = () => {
+    const [a, b] = [...activePointers.current.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+
+  const handleLightboxPointerDown = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.isPrimary) {
+      activePointers.current.clear();
+      pinchStart.current = null;
+      gestureMoved.current = false;
+    }
+    if (activePointers.current.size >= 2) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    setIsDragging(true);
+
+    if (activePointers.current.size === 2) {
+      gestureMoved.current = true;
+      pinchStart.current = { distance: Math.max(1, pointerDistance()), zoom: zoomLevel };
+    } else {
+      dragStart.current = { x: e.clientX, y: e.clientY };
+      panStart.current = { ...panPosition };
+    }
+  };
+
+  const handleLightboxPointerMove = (e) => {
+    if (!activePointers.current.has(e.pointerId)) return;
+    activePointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pinchStart.current) {
+      if (activePointers.current.size < 2) return;
+      const { distance, zoom } = pinchStart.current;
+      const nextZoom = Math.max(1, Math.min(3, zoom * (pointerDistance() / distance)));
+      setZoomLevel(nextZoom);
+      setPanPosition(clampPan(e.currentTarget, panPosition, nextZoom));
+      return;
+    }
+
+    const dx = e.clientX - dragStart.current.x;
+    const dy = e.clientY - dragStart.current.y;
+    if (Math.hypot(dx, dy) > 8) gestureMoved.current = true;
+    if (zoomLevel > 1) {
+      setPanPosition(
+        clampPan(e.currentTarget, { x: panStart.current.x + dx, y: panStart.current.y + dy }, zoomLevel)
+      );
+    }
+  };
+
+  const handleLightboxPointerEnd = (e, imageCount) => {
+    if (!activePointers.current.delete(e.pointerId)) return;
+    if (activePointers.current.size > 0) return; // kalan parmak yeni bir hareket başlatmaz
+    setIsDragging(false);
+    const wasPinch = pinchStart.current !== null;
+    pinchStart.current = null;
+    if (wasPinch || e.type === 'pointercancel' || e.pointerType === 'mouse' || zoomLevel > 1 || imageCount < 2) return;
+
+    const dx = e.clientX - dragStart.current.x;
+    const dy = e.clientY - dragStart.current.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const step = dx < 0 ? 1 : -1;
+    playDetent(step > 0 ? 0.7 : 0.3);
+    setLightboxIdx((prev) => (prev + step + imageCount) % imageCount);
+    setPanPosition({ x: 0, y: 0 });
+  };
+  // Mobilde alttaki sabit "Teklif iste" çubuğu footer'ın son satırlarını kapatmasın
+  useEffect(() => {
+    document.body.classList.add('has-mobile-cta');
+    return () => document.body.classList.remove('has-mobile-cta');
+  }, []);
+
   const translatedContent = useTranslatedContent(content);
   const displayContent = translatedContent || content;
 
@@ -606,7 +692,7 @@ export default function ContentDetail() {
                           {formatPrice(monthlyRate)}
                         </span>
                         <span className="text-xs uppercase tracking-[0.14em] text-[#F7F5F0]/65">
-                          / {t('card_months')}
+                          / {t('per_month')}
                         </span>
                       </div>
                       <div className="mt-6 pt-4 border-t border-white/15 space-y-2 text-xs text-[#F7F5F0]/75 tabular-nums">
@@ -674,15 +760,16 @@ export default function ContentDetail() {
             className="w-full bg-[var(--ag-btn-bg)] text-[var(--ag-btn-ink)] py-3.5 text-[11px] uppercase tracking-[0.2em]"
           >
             {parseFloat(content.price) > 0
-              ? `${t('detail_request_btn')} (${formatPrice(monthlyRate || 0)}/${t('card_months')})`
+              ? `${t('detail_request_btn')} (${formatPrice(monthlyRate || 0)} / ${t('per_month')})`
               : t('detail_request_btn')}
           </button>
         </div>
 
         {/* Offer Request Modal */}
         {isModalOpen && (
-          <div className="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-[var(--ag-surface)] max-w-md w-full p-8 sm:p-10 border border-[var(--ag-border)] shadow-2xl relative">
+          // z-[9999]: menü çubuğunun (9999) üstünde, bildirimin (10000) altında. Küçük ekranda form kendi içinde kayar.
+          <div className="fixed inset-0 bg-black/65 backdrop-blur-sm z-[9999] flex overflow-y-auto overscroll-contain p-4">
+            <div className="m-auto bg-[var(--ag-surface)] max-w-md w-full p-6 sm:p-10 border border-[var(--ag-border)] shadow-2xl relative">
               <button
                 type="button"
                 onClick={() => {
@@ -895,26 +982,16 @@ export default function ContentDetail() {
 
             {/* Main Image with Zoom & Pan */}
             <div
-              className="relative max-w-[90vw] max-h-[85vh] overflow-hidden select-none"
+              className="relative max-w-[90vw] max-h-[85vh] overflow-hidden select-none touch-none"
               style={{ cursor: zoomLevel > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-in' }}
-              onClick={(e) => { if (zoomLevel === 1) { e.stopPropagation(); setZoomLevel(2); } }}
-              onMouseDown={(e) => {
-                if (zoomLevel > 1) {
-                  e.preventDefault();
-                  setIsDragging(true);
-                  dragStart.current = { x: e.clientX, y: e.clientY };
-                  panStart.current = { ...panPosition };
-                }
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!gestureMoved.current && zoomLevel === 1) setZoomLevel(2);
               }}
-              onMouseMove={(e) => {
-                if (isDragging && zoomLevel > 1) {
-                  const dx = e.clientX - dragStart.current.x;
-                  const dy = e.clientY - dragStart.current.y;
-                  setPanPosition({ x: panStart.current.x + dx, y: panStart.current.y + dy });
-                }
-              }}
-              onMouseUp={() => setIsDragging(false)}
-              onMouseLeave={() => setIsDragging(false)}
+              onPointerDown={handleLightboxPointerDown}
+              onPointerMove={handleLightboxPointerMove}
+              onPointerUp={(e) => handleLightboxPointerEnd(e, galleryImages.length)}
+              onPointerCancel={(e) => handleLightboxPointerEnd(e, galleryImages.length)}
               onWheel={(e) => {
                 e.preventDefault();
                 const delta = e.deltaY > 0 ? -0.25 : 0.25;

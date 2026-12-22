@@ -226,6 +226,16 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* iOS Safari, 16px'den küçük yazılı alanlara odaklanınca sayfayı yakınlaştırır.
+   !important: Tailwind'in text-xs / text-sm sınıflarını dokunmatik ekranda geçersiz kılar. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* Custom range slider styling */
 input[type="range"] {
   -webkit-appearance: none;
@@ -254,4 +264,11 @@ input[type="range"]::-webkit-slider-thumb {
 }
 @media (prefers-reduced-motion: reduce) {
   .ag-toast-in { animation: none; }
+}
+
+/* Araç detayındaki sabit mobil teklif çubuğu footer'ı örtmesin */
+@media (max-width: 767px) {
+  body.has-mobile-cta footer {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
 }
